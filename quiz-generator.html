@@ -34,6 +34,9 @@ body{font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;col
 label.f{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 3px}
 input[type=text],input[type=date],select{width:100%;padding:7px 9px;border:1px solid var(--rule);border-radius:5px;background:var(--field);color:var(--ink);font:inherit}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{display:flex;gap:18px;margin:4px 0 2px;font-size:14px}
+.mode label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.mode-badge{font:600 8.5pt "Avenir Next","Segoe UI",Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;border:1.2px solid #333;border-radius:3px;padding:1px 7px;color:#222}
 button{font:inherit;border-radius:5px;border:1px solid var(--rule);background:var(--field);color:var(--ink);padding:7px 12px;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
@@ -232,12 +235,16 @@ dialog.preview::backdrop{background:rgba(10,20,22,.45)}
 <div class="app">
   <aside class="side">
     <h1>Quiz Generator</h1>
-    <p class="sub">Unique, seat-ordered paper quizzes and exams with matching answer keys.</p>
+    <p class="sub">Unique, seat-ordered paper quizzes, practice sets and exams with matching answer keys.</p>
 
-    <label class="f" for="title">Quiz title</label>
+    <div class="mode" role="radiogroup" aria-label="Type">
+      <label><input type="radio" name="mode" value="quiz" checked> Quiz</label>
+      <label><input type="radio" name="mode" value="practice"> Practice</label>
+    </div>
+    <label class="f" for="title">Title</label>
     <input type="text" id="title" value="Unit 7 Quiz: Friction">
     <div class="row2">
-      <div><label class="f" for="quizId">Quiz ID (sets the random numbers)</label>
+      <div><label class="f" for="quizId">ID (sets the random numbers)</label>
         <input type="text" id="quizId" value="U7-Q1"></div>
       <div><label class="f" for="date">Date</label>
         <input type="date" id="date"></div>
@@ -248,7 +255,7 @@ dialog.preview::backdrop{background:rgba(10,20,22,.45)}
       <div><label class="f" for="work">Work space</label>
         <select id="work"><option value="0.8">Compact</option><option value="1" selected>Standard</option><option value="1.3">Roomy</option></select></div>
     </div>
-    <p class="note">Changing the Quiz ID gives every student new numbers and question picks. Keep the same ID to reprint an identical set.</p>
+    <p class="note">Changing the ID gives every student new numbers and question picks. Keep the same ID to reprint an identical set. Practice and quiz sets never share numbers, even with the same ID.</p>
 
     <h2>Blueprint</h2>
     <label class="f" for="preset">Start from a saved blueprint</label>
@@ -2124,6 +2131,7 @@ function currentBlueprint() {
     pageBudget: parseInt(document.getElementById("pageBudget").value, 10) || QB.course.pageBudget,
     tolerancePct: parseFloat(document.getElementById("tol").value),
     workSpace: parseFloat(document.getElementById("work").value),
+    mode: getMode(),
     items,
   };
 }
@@ -2135,6 +2143,7 @@ function applyBlueprint(bp) {
     if (inp) inp.value = it.count; else missing.push(it.group);
   }
   if (bp.title) document.getElementById("title").value = bp.title;
+  if (bp.mode) setMode(bp.mode); else retitle(getMode());
   if (bp.pageBudget) document.getElementById("pageBudget").value = bp.pageBudget;
   if (bp.tolerancePct) document.getElementById("tol").value = String(bp.tolerancePct);
   if (bp.workSpace) document.getElementById("work").value = String(bp.workSpace);
@@ -2166,12 +2175,12 @@ function buildQuestions(student, S) {
   for (const g of QB.groups) {
     const count = S.bp[g.uid] || 0;
     if (!count) continue;
-    const trng = makeRng(`${S.quizId}|table|${student.group}|${g.uid}`);
+    const trng = makeRng(`${S.seedId}|table|${student.group}|${g.uid}`);
     const order = g.arrange ? g.arrange(trng) : trng.shuffle(g.variants.slice());
     const si = student.seatIdx >= 0 ? student.seatIdx : cyrb53(sKey) % order.length;
     for (let k = 0; k < count; k++) {
       const variant = order[(si * count + k) % order.length];
-      const q = g.gen(makeRng(`${S.quizId}|${sKey}|${g.uid}|${k}`), variant);
+      const q = g.gen(makeRng(`${S.seedId}|${sKey}|${g.uid}|${k}`), variant);
       q.pts = q.spec.reduce((a, p) => a + ptsOf(p), 0);
       Object.assign(q, { gid: g.uid, group: g, tier: g.tier, variant });
       qs.push(q);
@@ -2180,7 +2189,7 @@ function buildQuestions(student, S) {
   return qs;
 }
 function quizCode(S, st) {
-  let h = cyrb53(`${S.quizId}|${st.name.trim().toLowerCase()}`), s = "";
+  let h = cyrb53(`${S.seedId}|${st.name.trim().toLowerCase()}`), s = "";
   for (let i = 0; i < 5; i++) { s += CODE_ABC[h % CODE_ABC.length]; h = Math.floor(h / CODE_ABC.length); }
   return s;
 }
@@ -2242,12 +2251,16 @@ function generate() {
   const S = {
     title: document.getElementById("title").value.trim() || "Quiz",
     quizId: document.getElementById("quizId").value.trim() || "Q",
+    mode: getMode(),
     date: document.getElementById("date").value,
     tol: parseFloat(document.getElementById("tol").value) / 100,
     bp: readBlueprint(),
     pageBudget: parseInt(document.getElementById("pageBudget").value, 10) || QB.course.pageBudget,
     blueprint: currentBlueprint(),
   };
+  S.seedId = S.mode === "practice" ? `${S.quizId}|practice` : S.quizId; // practice never repeats quiz numbers
+  S.modeLabel = S.mode === "practice" ? "Practice" : "Quiz";
+  S.titleWithMode = new RegExp(`\\b${S.modeLabel}\\b`, "i").test(S.title) ? S.title : `${S.title} (${S.modeLabel})`;
   if (!Object.keys(S.bp).length) { document.getElementById("warn").textContent = "Choose at least one question group first."; return; }
   currentWork = parseFloat(document.getElementById("work").value);
   const qStage = document.getElementById("quizStage"), kStage = document.getElementById("keyStage");
@@ -2265,10 +2278,10 @@ function generate() {
     const seatTxt = st.group ? `${st.group}${st.seat}` : st.seat || "—";
     const items = qs.map((q, i) => el(`<div class="q" data-i="${i}"><div class="gut"><b class="qnum"></b><small>${q.pts} pts</small><i>${q.gid}</i></div>${q.html}</div>`));
     const header = n => n === 0
-      ? el(`<div class="qhead"><div class="title"><b>${esc(S.title)}</b></div>
+      ? el(`<div class="qhead"><div class="title"><b>${esc(S.title)}</b><span class="mode-badge">${S.modeLabel}</span></div>
           <div class="who"><div><small>Name</small>${esc(st.name)}</div><div><small>Seat</small>${esc(seatTxt)}</div><div><small>Date</small>${esc(dateTxt)}</div><div><small>Score</small>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/ ${total}</div></div>
           <div class="instr">Show all work: a free-body diagram, the given and unknown values, the equation, and your substitution. Report answers to ${SF()} significant figures, with units in the Units box. Use g = 9.81 m/s². Mark boxes with an X.</div></div>`)
-      : el(`<div class="qhead2"><span>${esc(st.name)}, seat ${esc(seatTxt)}</span><span>${esc(S.title)}</span></div>`);
+      : el(`<div class="qhead2"><span>${esc(st.name)}, seat ${esc(seatTxt)}</span><span>${esc(S.titleWithMode)}</span></div>`);
     const { pages, tooTall } = paginate(qStage, items, header, true);
     const pageOf = new Map();
     pages.forEach((pg, pi) => pg.querySelectorAll(".q").forEach(q => pageOf.set(+q.dataset.i, pi + 1)));
@@ -2277,11 +2290,11 @@ function generate() {
     const ordered = placed.map(q => qs[+q.dataset.i]);
     const nContent = pages.length;
     pages.forEach((p, i) => {
-      p.insertAdjacentHTML("beforeend", qrSVG(`PQ1|${S.quizId}|${code}|${i + 1}/${nContent}`));
-      p.querySelector(".page-foot").innerHTML = `<span>Quiz code <b>${code}</b></span><span>Page ${i + 1} of ${nContent}</span>`;
+      p.insertAdjacentHTML("beforeend", qrSVG(`PQ1|${S.seedId}|${code}|${i + 1}/${nContent}`));
+      p.querySelector(".page-foot").innerHTML = `<span>${S.modeLabel} code <b>${code}</b></span><span>Page ${i + 1} of ${nContent}</span>`;
     });
     if (nContent % 2) {
-      qStage.insertAdjacentHTML("beforeend", `<div class="page blank"><div class="blanknote">This page is intentionally blank.</div>${qrSVG(`PQ1|${S.quizId}|${code}|blank`)}<div class="page-foot"><span>Quiz code <b>${code}</b></span><span>Back of page ${nContent}</span></div></div>`);
+      qStage.insertAdjacentHTML("beforeend", `<div class="page blank"><div class="blanknote">This page is intentionally blank.</div>${qrSVG(`PQ1|${S.seedId}|${code}|blank`)}<div class="page-foot"><span>Quiz code <b>${code}</b></span><span>Back of page ${nContent}</span></div></div>`);
     }
     if (tooTall) tall.push(st.name);
     if (nContent > S.pageBudget) over.push(`${st.name} (${nContent})`);
@@ -2289,8 +2302,8 @@ function generate() {
     keyItems.push(keyBlock(st, seatTxt, code, total, ordered, S));
     keyStudents.push(studentKeyJSON(st, seatTxt, code, total, ordered, placed.map(q => pageOf.get(+q.dataset.i)), nContent, S));
   }
-  paginate(kStage, keyItems, () => el(`<div class="khead"><b>Answer key: ${esc(S.title)}</b><span>Quiz ID ${esc(S.quizId)}, tolerance ±${Math.round(S.tol * 100)}%</span></div>`), false)
-    .pages.forEach((p, i, a) => p.querySelector(".page-foot").innerHTML = `<span>Answer key ${esc(S.quizId)}</span><span>Page ${i + 1} of ${a.length}</span>`);
+  paginate(kStage, keyItems, () => el(`<div class="khead"><b>Answer key: ${esc(S.titleWithMode)}</b><span>ID ${esc(S.quizId)}, tolerance ±${Math.round(S.tol * 100)}%</span></div>`), false)
+    .pages.forEach((p, i, a) => p.querySelector(".page-foot").innerHTML = `<span>${S.modeLabel} answer key ${esc(S.quizId)}</span><span>Page ${i + 1} of ${a.length}</span>`);
   lastKey = keyJSON(S, keyStudents);
   document.getElementById("dlKey").disabled = false;
   const scope = document.getElementById("keyScope"); scope.disabled = false;
@@ -2371,7 +2384,7 @@ function studentKeyJSON(st, seatTxt, code, total, qs, pages, nContent, S) {
 function keyJSON(S, students) {
   return {
     format: KEY_FORMAT,
-    quiz: { id: S.quizId, title: S.title, date: S.date || null, generated: new Date().toISOString(), course: QB.course.name, g: G, sig_figs: SF(), tolerance_pct: Math.round(S.tol * 100),
+    quiz: { id: S.quizId, mode: S.mode, title: S.title, date: S.date || null, generated: new Date().toISOString(), course: QB.course.name, g: G, sig_figs: SF(), tolerance_pct: Math.round(S.tol * 100),
       engine_version: QB.ENGINE_VERSION, units: Object.fromEntries(QB.units.map(u => [u.id, u.version])), blueprint: S.blueprint },
     conventions: {
       student_id: "Each page footer prints 'Quiz code XXXXX' and 'Page i of n'. The code uses only the letters ACDEFHJKMNPRTUVWXY and digits 3479.",
@@ -2488,6 +2501,18 @@ document.getElementById("pvFill").addEventListener("change", renderPreview);
 document.getElementById("pvClose").addEventListener("click", () => document.getElementById("pvDlg").close());
 document.getElementById("pvDlg").addEventListener("click", e => { if (e.target.id === "pvDlg") e.target.close(); });
 
+/* ---------------- Quiz or practice ---------------- */
+const getMode = () => document.querySelector('input[name="mode"]:checked').value;
+function retitle(mode) { // swap the word Quiz/Practice in the title to match the mode
+  const t = document.getElementById("title");
+  t.value = mode === "practice" ? t.value.replace(/\bQuiz\b/, "Practice") : t.value.replace(/\bPractice\b/, "Quiz");
+}
+function setMode(mode) {
+  document.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
+  retitle(mode);
+}
+document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener("change", () => retitle(getMode())));
+
 /* ---------------- Wiring ---------------- */
 (function init() {
   const c = QB.course;
@@ -2533,7 +2558,7 @@ document.getElementById("dlKey").addEventListener("click", () => {
   if (!lastKey) return;
   const g = document.getElementById("keyScope").value;
   const out = g === "all" ? lastKey : { ...lastKey, students: lastKey.students.filter(s => String(s.group) === g) };
-  download(`${lastKey.quiz.id.replace(/[^\w.-]+/g, "_")}-grading-key${g === "all" ? "" : "-group" + g}.json`, JSON.stringify(out), "application/json");
+  download(`${lastKey.quiz.id.replace(/[^\w.-]+/g, "_")}${lastKey.quiz.mode === "practice" ? "-practice" : ""}-grading-key${g === "all" ? "" : "-group" + g}.json`, JSON.stringify(out), "application/json");
 });
 document.getElementById("gen").addEventListener("click", generate);
 function setView(v) {
