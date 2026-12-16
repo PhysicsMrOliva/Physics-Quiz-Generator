@@ -1,0 +1,6 @@
+# Never commit personal settings, tokens or student files
+grader/settings.json
+grader/google_token.json
+*.csv
+submissions*/
+rosters/
