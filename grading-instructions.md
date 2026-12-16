@@ -228,6 +228,18 @@ Teacher-only information never goes in a student's PDF: flags, confidence levels
 
 The same feedback PDFs, each saved under the **exact original Canvas filename** of that student's submission (for example, `zechowen_16664_6268546_Scan_bas54_1.pdf`). Put the files at the top level of the zip, with no folders. If a student submitted more than one file, use the first one in sorted order and mention it. Only students with a Canvas-named submission go in this zip. Canvas uses these filenames to attach each PDF to the right student when the teacher uses the assignment's **Re-Upload Submissions**. If the scans didn't come from a Canvas download, skip this zip and say why.
 
+## Automatic Canvas mode (when grading a folder from `grader/canvas.py download`)
+
+The scans arrive in `submissions/<quiz_id>/<timestamp>/` with a `manifest.csv` instead of a Canvas zip. The filenames follow the Canvas pattern (`<name>_<canvas_user_id>_<submission_id>_<n>_<file>`), and a student's pages may be several image files, listed in order in the manifest's `files` column. Use the manifest's `period` and `canvas_user_id` for each student, instead of asking for them. Find the grading keys in `keys/`: there is one key per period, and its `quiz.id` matches the folder's `<quiz_id>`.
+
+Differences from the normal deliverables:
+- Skip the Canvas re-upload zip (deliverable 4). Instead, write `returns.csv` in the same folder with the columns `quiz_id,canvas_user_id,attempt,complete,pdf,comment`. `pdf` is the student's feedback PDF filename (save the PDFs in the folder, not in a zip). `attempt` comes from the manifest.
+- **Pilot credit rule:** `complete` is `yes` only when the student started every question on the worksheet (no question counted as skipped). Otherwise it's `no`, and `comment` names the blank questions, for example "Complete every question to get credit: Q3 and Q5 were left blank." When `complete` is `yes`, `comment` is the student's one-sentence feedback. A student whose pages can't be identified or read gets no row in `returns.csv`; list them in the report instead.
+- A manifest row with `regrade` = True is a resubmission. Its tracker entries use `status` `correction`, so they replace the earlier ones.
+- Write the tracker CSVs into the same folder. Don't run `send_to_tracker.py` or `canvas.py return` yourself: the grading workspace can't reach Canvas or Google. The teacher's Mac sends everything on its next hourly run.
+- Write the chat report to `report.md` in the folder too, so the teacher can read it later.
+- Last of all, once every file above is complete and checked, write an empty file named `ready.txt` in the folder. The Mac sends a folder only when `ready.txt` is there, so never write it early. Don't grade a folder that already has `ready.txt` or `sent.txt`.
+
 ## Report in the chat
 
 After sending the files, give the teacher a short report:

@@ -1,5 +1,24 @@
 {
   "teacher_name": "Oliva",
   "tracker_url": "PASTE the web app URL from the tracker owner (ends in /exec)",
-  "tracker_code": "PASTE your access code from the tracker owner"
+  "tracker_code": "PASTE your access code from the tracker owner",
+  "google_client_id": "PASTE the Desktop app client ID (ends in .apps.googleusercontent.com)",
+  "google_client_secret": "PASTE the Desktop app client secret",
+  "google_domain": "siprep.org",
+  "google_scopes": [
+    "openid",
+    "email",
+    "https://www.googleapis.com/auth/drive.readonly"
+  ],
+  "canvas_url": "https://siprep.instructure.com",
+  "canvas_web_url": "https://canvas.siprep.org",
+  "canvas_token": "PASTE your Canvas access token",
+  "canvas_course_id": "PASTE from: python3 grader/canvas.py setup",
+  "canvas_sections": {
+    "1st Period": "PASTE section number",
+    "7th Period": "PASTE section number"
+  },
+  "canvas_assignment_group": "Homework/Classwork",
+  "canvas_points": 5,
+  "timezone": "America/Los_Angeles"
 }

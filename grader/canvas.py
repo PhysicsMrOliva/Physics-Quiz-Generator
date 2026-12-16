@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""Canvas helper for the Physics For All grader. Uses only the Python standard library.
+
+  python3 grader/canvas.py setup                    list your courses and their sections (to fill in settings.json)
+  python3 grader/canvas.py create FILE.json         create a Canvas assignment from an assignment file
+  python3 grader/canvas.py list                     show the assignments this script has created
+  python3 grader/canvas.py download [QUIZ_ID]       download new submissions (all open assignments, or one)
+  python3 grader/canvas.py return RETURNS.csv       post marked-up PDFs as comments and set Complete/Incomplete
+
+Reads canvas_url, canvas_token, canvas_course_id and canvas_sections from settings.json (never commit it).
+Keeps its own record in canvas_state.json next to this script (also git-ignored).
+Times in assignment files are local school time (America/Los_Angeles unless settings.json says otherwise).
+"""
+import csv, json, mimetypes, os, re, sys, uuid, urllib.parse, urllib.request, urllib.error
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+STATE = HERE / "canvas_state.json"
+SUBMISSIONS = HERE.parent / "submissions"
+
+
+# ---------- settings and state ----------
+def load_settings(need_course=True):
+    p = HERE / "settings.json"
+    if not p.exists():
+        sys.exit(f"Missing {p}. Copy settings.example.json to settings.json and fill it in.")
+    s = json.loads(p.read_text())
+    for k in ["canvas_url", "canvas_token"] + (["canvas_course_id", "canvas_sections"] if need_course else []):
+        v = s.get(k)
+        if not v or (isinstance(v, str) and v.startswith("PASTE")):
+            sys.exit(f"settings.json: fill in {k}." + ("  Run: python3 grader/canvas.py setup" if k.startswith("canvas_course") or k == "canvas_sections" else ""))
+    s["canvas_url"] = s["canvas_url"].rstrip("/")
+    if need_course:
+        for name, sec in s["canvas_sections"].items():
+            if not str(sec).isdigit():
+                sys.exit(f'settings.json: canvas_sections "{name}" needs its section number. Run: python3 grader/canvas.py setup')
+        if not str(s["canvas_course_id"]).isdigit():
+            sys.exit("settings.json: canvas_course_id needs your course number. Run: python3 grader/canvas.py setup")
+    return s
+
+
+def load_state():
+    if STATE.exists():
+        return json.loads(STATE.read_text())
+    return {"assignments": {}, "submissions": {}}
+
+
+def save_state(st):
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=2))
+    tmp.replace(STATE)
+
+
+# ---------- HTTP ----------
+class Canvas:
+    def __init__(self, s):
+        self.base = s["canvas_url"] + "/api/v1"
+        self.token = s["canvas_token"]
+
+    def _req(self, method, url, data=None, headers=None, auth=True):
+        if not url.startswith("http"):
+            url = self.base + url
+        req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
+        if auth:
+            # unredirected: never forward the Canvas token to file storage after a redirect
+            req.add_unredirected_header("Authorization", "Bearer " + self.token)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read(), r.headers, r.status
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")[:300]
+            if e.code == 401:
+                sys.exit("Canvas refused the token (401). Check canvas_token in settings.json, or make a new token.")
+            if e.code == 403:
+                sys.exit(f"Canvas says you don't have permission (403) for {method} {url}. {body}")
+            if e.code == 404:
+                sys.exit(f"Canvas couldn't find {url} (404). Check canvas_course_id and canvas_sections in settings.json.")
+            sys.exit(f"Canvas error {e.code} for {method} {url}: {body}")
+        except urllib.error.URLError as e:
+            sys.exit(f"Couldn't reach Canvas ({e.reason}). Check canvas_url and your internet connection.")
+
+    def get(self, path, params=None):
+        """GET that follows Canvas pagination and returns a list (or a single object)."""
+        url = path + ("?" + urllib.parse.urlencode(params, doseq=True) if params else "")
+        out, single = [], None
+        while url:
+            body, headers, _ = self._req("GET", url)
+            data = json.loads(body or b"null")
+            if isinstance(data, list):
+                out.extend(data)
+            else:
+                single = data
+                break
+            url = None
+            for part in (headers.get("Link") or "").split(","):
+                if 'rel="next"' in part:
+                    url = part[part.find("<") + 1:part.find(">")]
+        return single if single is not None else out
+
+    def send(self, method, path, payload=None, form=None):
+        if form is not None:
+            data, ctype = urllib.parse.urlencode(form, doseq=True).encode(), "application/x-www-form-urlencoded"
+        else:
+            data, ctype = json.dumps(payload or {}).encode(), "application/json"
+        body, _, _ = self._req(method, path, data=data, headers={"Content-Type": ctype})
+        return json.loads(body or b"null")
+
+    def download(self, url, dest):
+        body, _, _ = self._req("GET", url)
+        dest.write_bytes(body)
+
+    def upload_comment_file(self, course, assignment, user, path):
+        """Canvas 3-step upload for a submission-comment attachment. Returns the file id."""
+        path = Path(path)
+        ctype = mimetypes.guess_type(path.name)[0] or "application/pdf"
+        step1 = self.send("POST", f"/courses/{course}/assignments/{assignment}/submissions/{user}/comments/files",
+                          form={"name": path.name, "size": path.stat().st_size, "content_type": ctype})
+        boundary = "----pfa" + uuid.uuid4().hex
+        parts = []
+        for k, v in (step1.get("upload_params") or {}).items():
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{path.name}"\r\n'
+                     f"Content-Type: {ctype}\r\n\r\n".encode() + path.read_bytes() + b"\r\n")
+        parts.append(f"--{boundary}--\r\n".encode())
+        # the upload URL carries its own permission; don't send the Canvas token there
+        req = urllib.request.Request(step1["upload_url"], data=b"".join(parts), method="POST",
+                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        opener = urllib.request.build_opener(NoRedirect)
+        try:
+            r = opener.open(req, timeout=120)
+            status, headers, body = r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e:
+            status, headers, body = e.code, e.headers, e.read()
+        if status in (301, 302, 303, 307, 308):
+            confirm, _, _ = self._req("GET", headers["Location"])
+            return json.loads(confirm)["id"]
+        if status in (200, 201):
+            data = json.loads(body)
+            if "id" in data:
+                return data["id"]
+            if data.get("location"):
+                confirm, _, _ = self._req("GET", data["location"])
+                return json.loads(confirm)["id"]
+        sys.exit(f"Canvas file upload failed ({status}) for {path.name}: {body[:200]!r}")
+
+
+# ---------- times ----------
+def to_utc(text, tz_name):
+    """'2027-01-12 08:00' (school time) -> '2027-01-12T16:00:00Z'."""
+    from zoneinfo import ZoneInfo
+    text = text.strip().replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d %I:%M %p", "%Y-%m-%d %I:%M%p", "%Y-%m-%d"):
+        try:
+            dt = datetime.strptime(text.upper() if "M" in text.upper()[-2:] else text, fmt)
+            break
+        except ValueError:
+            continue
+    else:
+        sys.exit(f'Couldn\'t read the time "{text}". Use the form 2027-01-12 08:00 (24-hour) or 2027-01-12 8:00 AM.')
+    if fmt == "%Y-%m-%d":
+        dt = dt.replace(hour=23, minute=59)
+    return dt.replace(tzinfo=ZoneInfo(tz_name)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def local(iso, tz_name):
+    if not iso:
+        return "—"
+    from zoneinfo import ZoneInfo
+    dt = datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(ZoneInfo(tz_name))
+    return dt.strftime("%a %b %-d, %-I:%M %p")
+
+
+# ---------- commands ----------
+def cmd_setup(s):
+    cv = Canvas(s)
+    courses = cv.get("/courses", {"enrollment_type": "teacher", "state[]": ["available", "unpublished"], "per_page": 100})
+    if not courses:
+        print("Canvas lists no courses where you're a teacher.")
+        return
+    for c in courses:
+        print(f'\n{c.get("name")}   canvas_course_id: {c["id"]}')
+        for sec in cv.get(f'/courses/{c["id"]}/sections', {"per_page": 100}):
+            print(f'    section "{sec["name"]}": {sec["id"]}')
+    print('\nIn settings.json, set canvas_course_id to your physics course, and canvas_sections to\n'
+          'a short name for each period with its section number, for example:\n'
+          '  "canvas_sections": {"1st Period": 12345, "3rd Period": 12346}')
+
+
+def cmd_create(s, file):
+    spec = json.loads(Path(file).read_text())
+    tz = s.get("timezone", "America/Los_Angeles")
+    st = load_state()
+    qid = spec.get("quiz_id") or sys.exit("The assignment file needs a quiz_id (the generator's quiz ID, for example U8-P1).")
+    if qid in st["assignments"]:
+        a = st["assignments"][qid]
+        sys.exit(f'{qid} already has a Canvas assignment (id {a["assignment_id"]}, "{a["title"]}"). '
+                 f'Change it in Canvas, or use a new quiz_id.')
+    periods = spec.get("periods") or sys.exit("The assignment file needs periods, each with its dates.")
+    sections = s["canvas_sections"]
+    overrides, summary = [], []
+    for name, p in periods.items():
+        if name not in sections:
+            sys.exit(f'"{name}" isn\'t in canvas_sections in settings.json (you have: {", ".join(sections)}).')
+        o = {"course_section_id": sections[name]}
+        for key, field in (("available_from", "unlock_at"), ("due", "due_at"), ("available_until", "lock_at")):
+            if p.get(key):
+                o[field] = to_utc(p[key], tz)
+        if not o.get("due_at"):
+            sys.exit(f'{name} needs a "due" time.')
+        if o.get("unlock_at") and o["unlock_at"] > o["due_at"]:
+            sys.exit(f"{name}: available_from is after the due time.")
+        if o.get("lock_at") and o["lock_at"] < o["due_at"]:
+            sys.exit(f"{name}: available_until is before the due time.")
+        overrides.append(o)
+        summary.append((name, o))
+    title = spec.get("title") or qid
+    desc = spec.get("instructions") or (
+        "<p>Upload your completed worksheet as one PDF (or photos of every page, in order). "
+        "Make sure the QR code in the corner of each page is in the picture.</p>"
+        "<p>You'll get your marked-up worksheet back as a comment on your submission.</p>")
+    payload = {"assignment": {
+        "name": title,
+        "description": desc + f'<p style="color:#888;font-size:small">Worksheet set {qid}</p>',
+        "submission_types": ["online_upload"],
+        "allowed_extensions": spec.get("allowed_extensions", ["pdf", "jpg", "jpeg", "png", "heic"]),
+        "grading_type": "pass_fail",
+        "points_possible": spec.get("points", s.get("canvas_points", 5)),
+        "only_visible_to_overrides": True,
+        "assignment_overrides": overrides,
+        "published": bool(spec.get("publish", False)),
+    }}
+    cv = Canvas(s)
+    group = spec.get("assignment_group") or s.get("canvas_assignment_group")
+    if group:
+        groups = cv.get(f'/courses/{s["canvas_course_id"]}/assignment_groups', {"per_page": 100})
+        match = [g for g in groups if g["name"].strip().lower() == group.strip().lower()]
+        if not match:
+            sys.exit(f'No assignment group named "{group}" in this course. Groups: ' + ", ".join(g["name"] for g in groups))
+        payload["assignment"]["assignment_group_id"] = match[0]["id"]
+    a = cv.send("POST", f'/courses/{s["canvas_course_id"]}/assignments', payload)
+    st["assignments"][qid] = {"assignment_id": a["id"], "course_id": s["canvas_course_id"], "title": title,
+                              "periods": {n: sections[n] for n in periods}, "created": datetime.now().isoformat(timespec="seconds"),
+                              "lock_at": max((o.get("lock_at") or o["due_at"]) for o in overrides), "open": True}
+    save_state(st)
+    print(f'Created "{title}" ({qid}) in Canvas — {"published" if payload["assignment"]["published"] else "NOT published yet"}.')
+    for name, o in summary:
+        print(f'  {name}: available {local(o.get("unlock_at"), tz)} → due {local(o["due_at"], tz)}'
+              f' → closes {local(o.get("lock_at"), tz)}')
+    if a.get("html_url"):
+        web = s.get("canvas_web_url", "").rstrip("/")
+        link = a["html_url"]
+        if web:
+            link = re.sub(r"^https?://[^/]+", web, link)
+        print("  " + link)
+    if not payload["assignment"]["published"]:
+        print("Check it in Canvas, then click Publish.")
+
+
+def cmd_list(s):
+    st, tz = load_state(), s.get("timezone", "America/Los_Angeles")
+    if not st["assignments"]:
+        print("No assignments yet. Make one with: python3 grader/canvas.py create FILE.json")
+    for qid, a in st["assignments"].items():
+        n = sum(1 for k in st["submissions"] if k.startswith(f'{a["assignment_id"]}:'))
+        print(f'{qid}: "{a["title"]}" (Canvas id {a["assignment_id"]}), periods {", ".join(a["periods"])}, '
+              f'closes {local(a.get("lock_at"), tz)}, {n} submissions seen, {"open" if a.get("open", True) else "finished"}')
+
+
+def safe(text):
+    return re.sub(r"[^A-Za-z0-9._-]+", "", text.replace(" ", "")) or "file"
+
+
+def cmd_download(s, only=None):
+    """Download new submissions (or new attempts) and write a manifest for the grader."""
+    st, cv, tz = load_state(), Canvas(s), s.get("timezone", "America/Los_Angeles")
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    total = 0
+    for qid, a in st["assignments"].items():
+        if only and qid != only:
+            continue
+        if not only and not a.get("open", True):
+            continue
+        course, aid = a["course_id"], a["assignment_id"]
+        period_of = {}
+        for name, sec in a["periods"].items():
+            for e in cv.get(f"/sections/{sec}/enrollments", {"type[]": "StudentEnrollment", "per_page": 100}):
+                period_of[e["user_id"]] = name
+        subs = cv.get(f"/courses/{course}/assignments/{aid}/submissions", {"include[]": "user", "per_page": 100})
+        new = []
+        for sub in subs:
+            if not sub.get("attachments") or sub.get("workflow_state") == "unsubmitted":
+                continue
+            key = f'{aid}:{sub["user_id"]}'
+            seen = st["submissions"].get(key, {})
+            if seen.get("downloaded_attempt") == sub.get("attempt"):
+                continue
+            new.append(sub)
+        if not new:
+            # an assignment is finished once every period has closed and nothing new came in
+            if a.get("lock_at") and a["lock_at"] < now and not only:
+                a["open"] = False
+            continue
+        stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
+        folder = SUBMISSIONS / qid / stamp
+        folder.mkdir(parents=True, exist_ok=True)
+        rows = []
+        for sub in new:
+            u = sub.get("user") or {}
+            uid, login = sub["user_id"], safe((u.get("sortable_name") or u.get("name") or "student").lower())
+            files = []
+            for i, att in enumerate(sub["attachments"], 1):
+                # same pattern as Canvas's own bulk download: name_userid_submissionid_file
+                dest = folder / f'{login}_{uid}_{sub["id"]}_{i}_{safe(att.get("filename") or att.get("display_name") or "page")}'
+                cv.download(att["url"], dest)
+                files.append(dest.name)
+            prior = st["submissions"].get(f"{aid}:{uid}", {})
+            rows.append({"canvas_user_id": uid, "student_name": u.get("name", ""), "sortable_name": u.get("sortable_name", ""),
+                         "period": period_of.get(uid, ""), "submission_id": sub["id"], "attempt": sub.get("attempt"),
+                         "submitted_at": sub.get("submitted_at") or "", "late": bool(sub.get("late")),
+                         "regrade": bool(prior.get("returned_attempt")), "files": ";".join(files)})
+            st["submissions"][f"{aid}:{uid}"] = {**prior, "downloaded_attempt": sub.get("attempt"), "folder": str(folder)}
+        with open(folder / "manifest.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        save_state(st)
+        total += len(rows)
+        print(f'{qid}: downloaded {len(rows)} new submission(s) to {folder.relative_to(HERE.parent)}')
+    save_state(st)
+    if not total:
+        print("No new submissions.")
+
+
+def cmd_return(s, file):
+    """RETURNS.csv columns: quiz_id, canvas_user_id, attempt, complete (yes/no), pdf, comment."""
+    st, cv = load_state(), Canvas(s)
+    base = Path(file).resolve().parent
+    rows = list(csv.DictReader(open(file, newline="", encoding="utf-8-sig")))
+    need = {"quiz_id", "canvas_user_id", "complete", "pdf"}
+    if rows and not need <= set(rows[0]):
+        sys.exit(f"{file} needs the columns: {', '.join(sorted(need))} (plus attempt and comment).")
+    done = skipped = 0
+    for r in rows:
+        qid = r["quiz_id"].strip()
+        a = st["assignments"].get(qid) or sys.exit(f"{qid} isn't an assignment this script created.")
+        aid, course, uid = a["assignment_id"], a["course_id"], int(r["canvas_user_id"])
+        key = f"{aid}:{uid}"
+        rec = st["submissions"].get(key, {})
+        attempt = int(r["attempt"]) if r.get("attempt") else rec.get("downloaded_attempt")
+        if rec.get("returned_attempt") == attempt:
+            skipped += 1
+            continue
+        pdf = Path(r["pdf"]) if Path(r["pdf"]).is_absolute() else base / r["pdf"]
+        if not pdf.exists():
+            sys.exit(f"Can't find the marked-up PDF {pdf} (for Canvas user {uid}).")
+        fid = cv.upload_comment_file(course, aid, uid, pdf)
+        complete = r["complete"].strip().lower() in ("yes", "y", "true", "1", "complete")
+        form = {"comment[file_ids][]": [fid], "submission[posted_grade]": "complete" if complete else "incomplete"}
+        if r.get("comment", "").strip():
+            form["comment[text_comment]"] = r["comment"].strip()
+        if attempt:
+            form["comment[attempt]"] = attempt
+        cv.send("PUT", f"/courses/{course}/assignments/{aid}/submissions/{uid}", form=form)
+        st["submissions"][key] = {**rec, "returned_attempt": attempt,
+                                  "returned_at": datetime.now().isoformat(timespec="seconds"),
+                                  "complete": complete}
+        save_state(st)
+        done += 1
+    print(f"Returned {done} worksheet(s) to Canvas" + (f"; {skipped} were already returned." if skipped else "."))
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return
+    cmd = argv[0]
+    if cmd == "setup":
+        cmd_setup(load_settings(need_course=False))
+    elif cmd == "create" and len(argv) == 2:
+        cmd_create(load_settings(), argv[1])
+    elif cmd == "list":
+        cmd_list(load_settings())
+    elif cmd == "download":
+        cmd_download(load_settings(), argv[1] if len(argv) > 1 else None)
+    elif cmd == "return" and len(argv) == 2:
+        cmd_return(load_settings(), argv[1])
+    else:
+        print(__doc__)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

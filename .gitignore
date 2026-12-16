@@ -4,5 +4,14 @@ grader/google_token.json
 *.csv
 submissions*/
 rosters/
+
+# ...except the standards master lists, which belong in the repo
+!standards/*.csv
+
 # Mac folder settings
 .DS_Store
+
+# Canvas script's local record and grading keys (student names)
+grader/canvas_state.json
+keys/
+grader/hourly.log
