@@ -4,3 +4,5 @@ grader/google_token.json
 *.csv
 submissions*/
 rosters/
+# Mac folder settings
+.DS_Store
