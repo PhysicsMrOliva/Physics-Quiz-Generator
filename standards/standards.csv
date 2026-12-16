@@ -1,0 +1,61 @@
+code,standard,unit,level,unit_type,status
+SM1,Use metric prefixes to describe scale appropriately,0. Science & Math Toolkit,All,Core,active
+SM2,Convert one unit of measurement to another by using conversion factors and dimensional analysis,0. Science & Math Toolkit,All,Core,active
+SM3,"Select appropriate measuring devices, consider accuracy of measuring devices and significant figures, and maximize range of data",0. Science & Math Toolkit,All,Core,active
+SM4,Identify independent and dependent variables from experimental data and describe the relationship between the variables,0. Science & Math Toolkit,All,Core,active
+SM5,"Graph experimental data and correctly label the graph, axis, and variables",0. Science & Math Toolkit,All,Core,active
+SM6,Develop a mathematical model (equation) for the relationship between dependent and independent variables,0. Science & Math Toolkit,All,Core,active
+SM7,"Make predictions from graphs of experimental data using interpolation and extrapolation, as well as derived mathematical models",0. Science & Math Toolkit,All,Core,active
+LM1,"Describe the motion of objects using key vocabulary including position, distance, displacement, speed, velocity, and acceleration",1. Linear Motion,All,Core,active
+LM2,"Use graphs to represent the position, velocity and acceleration of objects over time",1. Linear Motion,All,Core,active
+LM3,Use kinematic equations to solve motion problems horizontal and vertical motion (1 dimensional motion only),1. Linear Motion,All,Core,active
+LM4h,"Apply kinematics to solve complex, multistage 1-D problems (e.g., motion in several phases, two objects meeting or chasing)",1. Linear Motion,Honors,Core,active
+PM1,Analyze the motion of projectiles that are traveling in 2-dimensions (vertically and horizontally),2. Projectile Motion,All,Core,active
+PM2,Use kinematic equations in both the horizontal and vertical directions to solve projectile motion problems,2. Projectile Motion,All,Core,active
+PM3h,"Apply projectile analysis to solve complex, multistage problems (e.g., launches at an angle from a height, elevated or moving targets)",2. Projectile Motion,Honors,Core,active
+N1,Apply Newton's 1st Law to explain and predict the motion of objects in equilibrium (Fnet = 0),3. Newton's Laws,All,Core,active
+N2,Distinguish between static & kinetic friction and calculate the coefficient of friction between various surfaces,3. Newton's Laws,All,Core,active
+N3,Apply Newton's 2nd Law to explain and predict the motion of objects in disequilibrium (Fnet ≠ 0),3. Newton's Laws,All,Core,active
+N4,Apply Newton's 3rd Law to analyze the forces between interacting objects,3. Newton's Laws,All,Core,active
+N5h,Apply Newton's Laws in 2-dimensions to explain and predict the motion of objects,3. Newton's Laws,Honors,Core,active
+N6h,"Apply Newton's Laws to solve complex, multistage problems involving connected objects (pulleys, Atwood machines, stacked blocks, inclines with friction)",3. Newton's Laws,Honors,Core,active
+CM1,"Analyze the forces, velocity, and acceleration responsible for circular motion",4. Circular Motion & Gravity,All,Core,active
+CM2,Apply circular motion principles when gravity is a centripetal force,4. Circular Motion & Gravity,All,Core,active
+CM3h,"Use Newton's Universal Law of Gravitation to calculate gravitational forces, surface gravity on celestial bodies, and orbital periods (including geosynchronous orbit)",4. Circular Motion & Gravity,Honors,Core,active
+CM4h,"Apply circular motion and gravitation to solve complex, multistage problems (e.g., vertical circles, banked curves, satellites)",4. Circular Motion & Gravity,Honors,Core,active
+CL1,Use the Law of Conservation of Momentum to solve problems involving collisions and explosions,5. Conservation Laws,All,Core,active
+CL2,Diagram energy transformations using bar charts,5. Conservation Laws,All,Core,active
+CL3,Use the Law of Conservation of Energy to solve problems involving transformations of energy,5. Conservation Laws,All,Core,active
+CL4,"Calculate the work done by a force and the power delivered, and relate work to changes in energy",5. Conservation Laws,All,Core,active
+CL5,"Use impulse to relate force, time, and change in momentum",5. Conservation Laws,All,Core,active
+CL6h,"Solve complex, multistage problems that require both conservation of momentum and conservation of energy (e.g., ballistic pendulum, car crash)",5. Conservation Laws,Honors,Core,active
+CL7h,"Solve complex, multistage energy problems (e.g., springs with friction or inclines, bungee with spring and rope)",5. Conservation Laws,Honors,Core,proposed
+EF1,Analyze the interactions between charged objects,6. Electric Fields,All,Core,active
+EF2,Use a model to illustrate the forces and energy (voltage) in an electric field,6. Electric Fields,All,Core,active
+EF3h,Use equations to calculate the forces and energy (voltage) in an electric field,6. Electric Fields,Honors,Core,active
+EF4h,Calculate the capacitance of a parallel-plate capacitor and explain how geometry and dielectrics affect it,6. Electric Fields,Honors,Core,active
+EF5h,"Solve complex, multistage electrostatics problems (e.g., 2-D superposition of several charges, charged particles accelerated through a potential difference, electroscope leaf angles)",6. Electric Fields,Honors,Core,active
+EC1,"Explain the fundamental quantities of electric circuits (i.e. voltage, current, resistance, and power) and relate them using Ohm's Law and Joule's Law",7. Electric Circuits,All,Core,active
+EC2,Analyze the electrical quantities in series circuits,7. Electric Circuits,All,Core,active
+EC3,Analyze the electrical quantities in parallel circuits,7. Electric Circuits,All,Core,active
+EC4h,Use the loop and junction rules to analyze combination circuits,7. Electric Circuits,Honors,Core,active
+EC5h,Analyze capacitors in series and parallel circuits and calculate the RC time constant,7. Electric Circuits,Honors,Core,active
+EM1,"Explain the causes of magnetism (in permanent magnets, electromagnets, and planet Earth) and draw the shape of magnetic fields",8. Electromagnetism,All,Core,active
+EM2,Explain how magnetic fields affect moving charges using RHR #2 and apply it to motors and speakers,8. Electromagnetism,All,Core,active
+EM3,Explain electromagnetic induction and apply it to generators,8. Electromagnetism,All,Core,active
+EM4h,Calculate the magnetic field near current-carrying wires (including superposition) and the circular motion of charged particles in a magnetic field,8. Electromagnetism,Honors,Core,active
+EM5h,Calculate magnetic flux and use Faraday's and Lenz's laws to find the size and direction of induced emf and current,8. Electromagnetism,Honors,Core,active
+EM6h,"Solve complex, multistage problems combining electric and magnetic forces (e.g., mass spectrometer, velocity selector, moving-rod generator)",8. Electromagnetism,Honors,Core,active
+W1,Compare and contrast the various kinds of light along the electromagnetic spectrum; calculate their wavelengths and frequencies,9. Waves & Sound,All,Core (R) / Bank (H),active
+W2,Describe the various conflicting behaviors of light and identify whether each behavior supports the wave or particle theory,9. Waves & Sound,All,Core (R) / Bank (H),active
+W3,Explain sound as a longitudinal wave; calculate the lengths necessary to produce musical notes in strings and pipes,9. Waves & Sound,All,Core (R) / Bank (H),active
+W4,Describe simple harmonic motion and calculate the period and frequency of pendulums and mass-spring systems,9. Waves & Sound,All,Core (R) / Bank (H),active
+W5,"Describe wave properties, apply v = fλ, and explain interference, standing waves, and the Doppler effect",9. Waves & Sound,All,Core (R) / Bank (H),active
+W6h,"Solve complex, multistage wave problems (e.g., resonance tubes, temperature-dependent speed of sound, two-source interference)",9. Waves & Sound,Honors,Core (R) / Bank (H),active
+OP1,Use the law of reflection and Snell's law to predict the path of light at a boundary and calculate the index of refraction,10. Light & Optics,All,Core (R) / Bank (H),active
+OP2,Draw and analyze ray diagrams for mirrors and lenses to predict image location and type (real or virtual),10. Light & Optics,All,Core (R) / Bank (H),active
+OP3h,"Use the mirror/lens equation, magnification, and critical angle to solve quantitative and multistage optics problems",10. Light & Optics,Honors,Core (R) / Bank (H),active
+FL1,"Relate density, mass, and volume, and calculate pressure, including pressure at a depth in a liquid",11. Fluids,All,Bank,active
+FL2,Explain buoyancy and calculate the buoyant force as the weight of displaced fluid,11. Fluids,All,Bank,active
+NP1,"Describe alpha, beta, and gamma radiation and perform half-life calculations",12. Nuclear & Modern Physics,All,Bank,active
+NP2,"Explain fission, fusion, and mass-energy conversion, and discuss nuclear power and weapons",12. Nuclear & Modern Physics,All,Bank,active

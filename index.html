@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics Quiz Generator</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<body>
+<div class="app">
+  <aside class="side">
+    <h1>Quiz Generator</h1>
+    <p class="sub">Unique, seat-ordered paper quizzes, practice sets and exams with matching answer keys.</p>
+
+    <div class="mode" role="radiogroup" aria-label="Type">
+      <label><input type="radio" name="mode" value="quiz" checked> Quiz</label>
+      <label><input type="radio" name="mode" value="practice"> Practice</label>
+    </div>
+    <label class="f" for="title">Title</label>
+    <input type="text" id="title" value="Unit 7 Quiz: Friction">
+    <div class="row2">
+      <div><label class="f" for="quizId">ID (sets the random numbers)</label>
+        <input type="text" id="quizId" value="U7-Q1"></div>
+      <div><label class="f" for="date">Date</label>
+        <input type="date" id="date"></div>
+    </div>
+    <label class="f" for="secret">Teacher secret (keeps the public code from recreating your quizzes)</label>
+    <div class="secretrow"><input type="password" id="secret" autocomplete="off" spellcheck="false" placeholder="Leave blank to use no secret">
+      <button type="button" id="secretShow" class="sm">Show</button><button type="button" id="secretNew" class="sm">New</button></div>
+    <label class="chk"><input type="checkbox" id="secretKeep"> Remember on this computer</label>
+    <p class="hint" id="secretMsg"></p>
+    <div class="row2">
+      <div><label class="f" for="tol">Answer tolerance</label>
+        <select id="tol"><option value="2" selected>±2%</option><option value="3">±3%</option><option value="4">±4%</option><option value="5">±5%</option></select></div>
+      <div><label class="f" for="work">Work space</label>
+        <select id="work"><option value="0.8">Compact</option><option value="1" selected>Standard</option><option value="1.3">Roomy</option></select></div>
+    </div>
+    <p class="note">Changing the ID gives every student new numbers and question picks. Keep the same ID to reprint an identical set. Practice and quiz sets never share numbers, even with the same ID.</p>
+
+    <h2>Blueprint</h2>
+    <label class="f" for="preset">Start from a saved blueprint</label>
+    <select id="preset"></select>
+    <div class="row2">
+      <div><label class="f" for="pageBudget">Page budget</label>
+        <input type="number" id="pageBudget" min="1" max="16" value="2"></div>
+      <div class="btns" style="align-items:flex-end">
+        <button type="button" id="bpSave">Save</button>
+        <button type="button" id="bpLoadBtn">Load…</button>
+        <input type="file" id="bpLoad" accept=".json,application/json" hidden></div>
+    </div>
+    <p class="note" id="bpSummary"></p>
+    <p class="note" id="bpMsg" style="color:var(--warn)"></p>
+    <div id="blueprint"></div>
+
+    <h2>Seating chart</h2>
+    <p class="note">CSV with columns <b>Group</b>, <b>Seat</b>, <b>First</b>, <b>Last</b> (or a single <b>Name</b> column). Groups 1–7, seats A–D.</p>
+    <input type="file" id="csv" accept=".csv,text/csv" aria-label="Upload seating chart CSV">
+    <div class="btns">
+      <button type="button" id="sample">Use sample roster</button>
+      <button type="button" id="template">Download CSV template</button>
+    </div>
+    <div class="roster-status" id="rosterStatus">No roster loaded.</div>
+
+    <div class="btns" style="margin-top:18px">
+      <button type="button" class="primary" id="gen">Generate quizzes</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" id="vQuiz" aria-pressed="true">Quizzes</button>
+        <button type="button" id="vKey" aria-pressed="false">Answer keys</button>
+      </div>
+      <button type="button" id="print">Print this view</button>
+      <select id="keyScope" aria-label="Students in grading key" style="width:auto" disabled><option value="all">All groups</option></select>
+      <button type="button" id="dlKey" disabled>Download grading key (JSON)</button>
+      <span class="summary" id="summary"></span>
+    </div>
+    <div class="warnbox" id="warn"></div>
+    <div class="empty" id="empty">
+      <h3>Load a seating chart to start</h3>
+      <p>Upload a CSV or use the sample roster, choose how many questions to draw from each group, then generate.</p>
+      <p>Print with margins set to <i>Default</i>, scale at 100%, and two-sided printing on. Every quiz takes an even number of pages, so students never share a sheet.</p>
+      <p>For AI grading, download the grading key (JSON) after generating, and keep it with your scans.</p>
+    </div>
+    <div class="stage" id="quizStage"></div>
+    <div class="stage" id="keyStage" hidden></div>
+  </main>
+</div>
+
+<dialog class="preview" id="pvDlg" aria-labelledby="pvTitle">
+  <div class="pv-wrap">
+    <div class="pv-head"><div><h3 id="pvTitle"></h3><p id="pvSub"></p></div>
+      <button type="button" class="x" id="pvClose">Close</button></div>
+    <div class="pv-ctl" id="pvCtl">
+      <div class="seg" role="group" aria-label="Version" id="pvVars"></div>
+      <button type="button" id="pvNew">New numbers</button>
+      <label><input type="checkbox" id="pvFill"> Fill in as a student would</label>
+      <label><input type="checkbox" id="pvAns"> Show answer key</label>
+    </div>
+    <div class="pv-body" id="pvBody"></div>
+  </div>
+</dialog>
+
+<!-- Load order matters. Units are listed in units/units.js. -->
+<script src="lib/qrcode.min.js"></script>
+<script src="engine/core.js"></script>
+<script src="engine/figures.js"></script>
+<script src="standards/standards.js"></script>
+<script src="course.js"></script>
+<script src="units/units.js"></script>
+<script src="engine/app.js"></script>
+
+</body>
+</html>

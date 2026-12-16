@@ -1,0 +1,254 @@
+/* ---------- App chrome (screen only) ---------- */
+:root{
+  --desk:#e7eeec; --grid:#d3dfdc; --panel:#fbfcfc; --ink:#1f2a2e; --muted:#5d6b6f;
+  --rule:#c6d3d0; --accent:#1f6f78; --accent-ink:#ffffff; --warn:#9a5b00; --warn-bg:#fff3df;
+  --field:#ffffff; color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --desk:#141a1b; --grid:#1d2628; --panel:#1b2224; --ink:#e3ebea; --muted:#9bacab;
+    --rule:#33413f; --accent:#6cc2c9; --accent-ink:#0b2427; --warn:#f0b45a; --warn-bg:#3a2a10;
+    --field:#11181a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --desk:#141a1b; --grid:#1d2628; --panel:#1b2224; --ink:#e3ebea; --muted:#9bacab;
+  --rule:#33413f; --accent:#6cc2c9; --accent-ink:#0b2427; --warn:#f0b45a; --warn-bg:#3a2a10;
+  --field:#11181a; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--desk);font-size:14px;line-height:1.45}
+.app{display:grid;grid-template-columns:360px 1fr;height:100%}
+.side{background:var(--panel);border-right:1px solid var(--rule);overflow-y:auto;padding:20px 20px 40px}
+.side h1{font-size:19px;font-weight:600;margin:0 0 2px;letter-spacing:-.01em}
+.side .sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+.side h2{font-size:14px;font-weight:600;margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--rule)}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 3px}
+input[type=text],input[type=date],select{width:100%;padding:7px 9px;border:1px solid var(--rule);border-radius:5px;background:var(--field);color:var(--ink);font:inherit}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{display:flex;gap:18px;margin:4px 0 2px;font-size:14px}
+.mode label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.mode-badge{font:600 8.5pt "Avenir Next","Segoe UI",Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;border:1.2px solid #333;border-radius:3px;padding:1px 7px;color:#222}
+button{font:inherit;border-radius:5px;border:1px solid var(--rule);background:var(--field);color:var(--ink);padding:7px 12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.bp{width:100%;border-collapse:collapse;font-size:13px}
+.bp td{padding:5px 4px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.bp td.id{font-weight:600;width:34px}
+.bp td.t{color:var(--muted);width:44px;font-size:12px}
+.bp td.n input{width:46px;padding:4px 6px;border:1px solid var(--rule);border-radius:4px;background:var(--field);color:var(--ink);font:inherit}
+.bp tr.off td{color:var(--muted);opacity:.6}
+.bp .desc{font-size:12px;color:var(--muted);display:block}
+details.unit{border:1px solid var(--rule);border-radius:6px;margin:8px 0;background:var(--field)}
+details.unit summary{cursor:pointer;padding:7px 9px;font-size:13.5px;list-style-position:inside}
+details.unit summary .ucount{float:right;color:var(--accent);font-size:12.5px;font-weight:600}
+details.unit .bp{margin:0 6px 6px;width:calc(100% - 12px)}
+.bp .desc.lsn{font-size:11.5px;color:var(--accent)}
+.note{font-size:12.5px;color:var(--muted);margin:6px 0}
+.roster-status{font-size:13px;margin-top:8px}
+.main{overflow:auto;position:relative;background-color:var(--desk);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--rule)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.summary{font-size:13px;color:var(--muted)}
+.warnbox{margin:14px 20px 0;padding:10px 12px;border-radius:6px;background:var(--warn-bg);color:var(--warn);font-size:13px}
+.warnbox:empty{display:none}
+.stage{padding:28px 20px 60px}
+.empty{max-width:520px;margin:60px auto;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:22px 24px}
+.empty h3{margin:0 0 6px;font-size:16px}
+.empty p{margin:6px 0;color:var(--muted)}
+@media (max-width:860px){ .app{grid-template-columns:1fr;height:auto} .side{border-right:0;border-bottom:1px solid var(--rule)} .main{min-height:80vh} }
+
+/* ---------- Paper (always white). Printed structure is light gray so handwriting stands out. ---------- */
+.page{
+  width:8.5in;height:11in;margin:0 auto 26px;background:#fff;color:#141414;
+  box-shadow:0 1px 3px rgba(20,40,45,.18),0 8px 24px rgba(20,40,45,.10);
+  padding:.38in .5in .3in;display:flex;flex-direction:column;overflow:hidden;position:relative;
+  font-family:"Charter","Bitstream Charter","Sitka Text",Cambria,Georgia,serif;font-size:10.5pt;line-height:1.35;--work:1;
+}
+.page .page-body{flex:1 1 auto;min-height:0;overflow:hidden}
+.page .page-foot{flex:0 0 auto;display:flex;justify-content:space-between;align-items:baseline;font:9pt/1.2 "Avenir Next","Segoe UI",Arial,sans-serif;color:#555;padding-top:6px}
+.page .page-foot b{font-size:11pt;letter-spacing:.12em;color:#000}
+.page.blank .blanknote{position:absolute;left:0;right:0;top:48%;text-align:center;font:9pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#aaa}
+.qrc{position:absolute;top:.07in;right:.1in;width:.52in;height:.52in}
+.page.blank .page-foot{position:absolute;left:.5in;right:.5in;bottom:.3in}
+
+.qhead{border-bottom:1.5px solid #999;padding:0 .5in 6px 0;margin-bottom:8px}
+.qhead .title{display:flex;justify-content:space-between;align-items:baseline}
+.qhead .title b{font-size:14pt;font-weight:700}
+.qhead .title span{font:9pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#555}
+.qhead .who{display:grid;grid-template-columns:2.2fr .7fr 1fr 1fr;gap:14px;margin-top:8px;font:9.5pt "Avenir Next","Segoe UI",Arial,sans-serif}
+.qhead .who div{border-bottom:1px solid #aaa;padding-bottom:2px;white-space:nowrap;overflow:hidden}
+.qhead .who small{color:#777;margin-right:5px}
+.qhead .instr{font-size:9pt;color:#333;margin-top:7px;font-style:italic}
+.qhead2{display:flex;justify-content:space-between;font:9pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#555;border-bottom:1px solid #bbb;padding:0 .5in 4px 0;margin-bottom:8px}
+
+.q{padding:5px 0 7px 34px;border-bottom:1px dashed #ccc;margin-bottom:6px;position:relative}
+.q:last-child{border-bottom:0}
+.q .gut{position:absolute;left:0;top:6px;width:30px;font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
+.q .gut b{display:block;font-size:13pt;line-height:1}
+.q .gut small{display:block;font-size:7.5pt;color:#555;margin-top:3px;line-height:1.15}
+.q .gut i{display:block;font-style:normal;font-size:7pt;color:#aaa}
+.q .qbody{display:flex;gap:14px;align-items:flex-start}
+.q .qtext{flex:1}
+.q .qtext p{margin:0 0 4px}
+.q .fig{flex:0 0 auto}
+.q .fig svg{display:block}
+.q .inner{margin-top:2px}
+.q .inner > p:first-child{margin-top:0}
+.q .pair{display:flex;gap:18px;align-items:flex-start}
+.sans{font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
+
+.ctag{font:7pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#999;letter-spacing:.03em}
+td .ctag.corner{position:absolute;top:1px;left:3px}
+.cb{display:inline-block;width:10px;height:10px;border:1.2px solid #666;margin-right:4px;vertical-align:-1px}
+
+.setup{display:grid;grid-template-columns:2.4in 1fr;gap:8px;margin:6px 0}
+.setup .fbd,.setup .gu>div{border:1px solid #b3b3b3;position:relative}
+.setup .fbd{height:calc(1.2in * var(--work))}
+.setup .fbd span.l,.setup .gu span.l{position:absolute;top:2px;left:5px;font:8pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#888}
+.setup .fbd .ctag,.setup .gu .ctag{position:absolute;top:2px;right:5px}
+.setup .fbd::after{content:"";position:absolute;left:50%;top:55%;width:6px;height:6px;border-radius:50%;background:#999;transform:translate(-50%,-50%)}
+.setup .gu{display:grid;grid-template-rows:1fr 1fr;gap:6px}
+.setup.withfig{grid-template-columns:2.1in 1fr auto}
+.setup.withfig .fbd{height:auto;min-height:calc(1.2in * var(--work))}
+
+table.work{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5pt}
+table.work th{font:8pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#777;font-weight:500;text-align:left;padding:2px 5px;border-bottom:1px solid #999}
+table.work td{border:1px solid #b3b3b3;vertical-align:top;padding:3px 5px;height:calc(.4in * var(--work));position:relative}
+table.work td.p{font-size:9pt}
+table.work td.p b{font-family:"Avenir Next","Segoe UI",Arial,sans-serif;font-weight:600}
+table.work td.val{border-left:1.4px solid #888}
+table.work tr.ch td{height:auto;padding:5px}
+table.work td.choice{font:9.5pt "Avenir Next","Segoe UI",Arial,sans-serif}
+table.work td.choice .opt{display:inline-block;margin-right:26px}
+table.work td.choice small{color:#888}
+
+table.grid{border-collapse:collapse;font-size:9.5pt;margin-top:6px}
+table.grid th{font:8.5pt "Avenir Next","Segoe UI",Arial,sans-serif;font-weight:500;color:#555;border:1px solid #aaa;background:#f5f5f5;padding:3px 8px}
+table.grid td{border:1px solid #b3b3b3;padding:3px 8px;height:calc(.32in * var(--work));text-align:center;vertical-align:middle}
+table.grid td.yn{font:9pt "Avenir Next","Segoe UI",Arial,sans-serif;white-space:nowrap}
+table.grid td.yn .opt{margin:0 5px}
+table.grid td.blankcell{width:1.1in}
+
+table.cmp{border-collapse:collapse;font-size:9.5pt;margin-top:4px}
+table.cmp td{padding:4px 8px;border-bottom:1px solid #ddd}
+table.cmp td.opts{font:9.5pt "Avenir Next","Segoe UI",Arial,sans-serif;white-space:nowrap}
+table.cmp td.opts span.opt{margin-right:16px}
+.lines{margin-top:6px}
+.lines div{border-bottom:1px solid #bbb;height:calc(.32in * var(--work))}
+
+/* Printed answer key */
+.kblock{border:1px solid #888;padding:5px 8px;margin-bottom:8px;font:7.6pt/1.25 "Avenir Next","Segoe UI",Arial,sans-serif}
+.kblock h4{margin:0 0 4px;font-size:10pt;display:flex;justify-content:space-between}
+.kblock h4 span{font-weight:400;color:#555}
+.kcols{column-count:2;column-gap:16px}
+.kq{break-inside:avoid;margin-top:4px}
+.kq .kt{font-weight:600}
+.kq .kt small{font-weight:400;color:#666}
+table.kt{width:100%;border-collapse:collapse;margin-top:2px;table-layout:fixed}
+table.kt td{border-top:1px solid #ddd;padding:1px 3px;vertical-align:top}
+table.kt td.v{font-weight:600}
+table.kt td.r{color:#555}
+table.kt td.pt{text-align:right;color:#333}
+.khead{display:flex;justify-content:space-between;font:9pt "Avenir Next","Segoe UI",Arial,sans-serif;border-bottom:1.5px solid #222;padding-bottom:4px;margin-bottom:8px}
+
+/* Multiple choice, graphs and direction tables */
+.mc{margin:5px 0 4px}
+.mcq{margin-bottom:2px}
+.mco{font-size:9.5pt}
+.mco.row .opt{display:inline-block;margin:1px 20px 1px 14px}
+.mco.col .opt{display:block;margin:2px 0 2px 14px}
+.mco.col2{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px;margin-left:14px}
+.graphs{display:flex;gap:10px;margin:2px 0 0 14px}
+.graphs > div{text-align:center;font:9pt "Avenir Next","Segoe UI",Arial,sans-serif}
+table.grid.tall{width:100%}
+table.grid.tall td{height:calc(.5in * var(--work))}
+table.grid .stack{text-align:left;font:8.5pt/1.5 "Avenir Next","Segoe UI",Arial,sans-serif;display:inline-block}
+table.grid .stack .opt{display:block}
+
+/* Several free-body diagrams side by side */
+.fbdgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fbdcell p{margin:0 0 3px;font-size:9.5pt;min-height:3.9em}
+.fbdcell .fbd{border:1px solid #b3b3b3;position:relative;height:calc(1.55in * var(--work))}
+.fbdcell .fbd span.l{position:absolute;top:2px;left:5px;font:8pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#888}
+.fbdcell .fbd .ctag{position:absolute;top:2px;right:5px}
+table.grid td.cell{min-width:.9in}
+
+/* Filled-in sample (preview only) */
+.hw{font-family:"Bradley Hand","Segoe Print","Chalkboard SE","Comic Neue","Comic Sans MS",cursive;color:#1d4ed8;font-size:9.5pt;line-height:1.25}
+td .hw.v{font-size:11pt;display:block;margin-top:9px}
+.opt.on .cb{position:relative}
+.opt.on .cb::after{content:"✕";position:absolute;left:-1px;top:-5px;font:700 12px/1 Arial,sans-serif;color:#1d4ed8}
+.gu .hw{position:absolute;top:14px;left:6px;right:6px}
+.lines{position:relative}
+.lines > .hw{position:absolute;left:2px;right:0;top:0;line-height:calc(.32in * var(--work))}
+
+/* Preview dialog */
+.bp .pv{font:inherit;font-size:12px;padding:1px 7px;margin-top:3px;border-radius:4px}
+dialog.preview{width:min(920px,96vw);max-height:92vh;padding:0;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--ink);overflow:hidden}
+dialog.preview::backdrop{background:rgba(10,20,22,.45)}
+.pv-wrap{display:flex;flex-direction:column;max-height:92vh}
+.pv-head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px 10px;border-bottom:1px solid var(--rule)}
+.pv-head h3{margin:0;font-size:16px;font-weight:600}
+.pv-head p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.pv-head .x{margin-left:auto}
+.pv-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 18px;border-bottom:1px solid var(--rule)}
+.pv-ctl[hidden]{display:none}
+.pv-ctl .seg button{font-size:12.5px;padding:5px 10px}
+.pv-ctl label{font-size:13px;color:var(--muted);display:flex;gap:5px;align-items:center}
+.pv-body{overflow:auto;padding:18px;background:var(--desk)}
+.page.paper-preview{height:auto;margin:0 auto;padding:.3in .45in .3in}
+.pv-key{margin:14px auto 0;width:8.5in;max-width:100%}
+.pv-key .kblock{background:#fff;color:#141414}
+.pv-plan{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;max-width:640px;margin:0 auto}
+.pv-plan h4{margin:0 0 6px;font-size:14px}
+.pv-plan p{margin:6px 0;color:var(--muted)}
+
+@page{size:letter;margin:0}
+@media print{
+  html,body{height:auto;background:#fff}
+  .app{display:block}
+  .side,.toolbar,.warnbox,.empty,dialog{display:none !important}
+  .main{overflow:visible;background:none}
+  .stage{padding:0}
+  .stage[hidden]{display:none}
+  .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  .stage > .page:last-child{break-after:auto;page-break-after:auto}
+}
+/* ---- Unit 8 Energy: bar charts / LOL diagram, symbolic work table ---- */
+.energy{margin:6px 0 8px}
+.energy .ehint{font:8pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#666;margin-bottom:3px}
+.energy .ehint .l{color:#444;font-weight:600;margin-right:6px}
+.energy .ehint small{display:block;color:#888}
+.energy .erow{display:flex;align-items:stretch;gap:4px}
+.energy .estate{flex:1 1 0;border:1px solid #b3b3b3;padding:3px 4px 2px;min-width:0}
+.energy .ehead{font:8pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.energy .ehead b{color:#222}
+.energy .ebars{display:flex;gap:3px;margin-top:2px}
+.energy .ecol{flex:1 1 0;display:flex;flex-direction:column;align-items:stretch}
+.energy .ebar{height:calc(.75in * var(--work));border-left:1px solid #777;border-bottom:1px solid #777;background:repeating-linear-gradient(to top,#fff 0,#fff calc(.15in * var(--work) - 1px),#eee calc(.15in * var(--work) - 1px),#eee calc(.15in * var(--work)))}
+.energy .elab{font:7pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#666;text-align:center}
+.energy .eval{border-bottom:1px solid #bbb;height:.22in}
+.energy .eflow{flex:0 0 .62in;display:flex;flex-direction:column;justify-content:center;font:7.5pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#666}
+.energy .earrow{text-align:center;font-size:14pt;color:#999;line-height:1}
+.energy .ewl{display:grid;grid-template-columns:auto 1fr;gap:4px 2px;align-items:end}
+.energy .ewl i{border-bottom:1px solid #bbb;height:.2in}
+table.work.sym td.sol.nosolve{background:#f4f4f4}
+table.work.sym td.sol .na{font:7pt "Avenir Next","Segoe UI",Arial,sans-serif;color:#aaa}
+table.work.sym td{height:calc(.5in * var(--work))}
+.setup.gu-only{grid-template-columns:1fr}
+.setup.gu-only .gu{grid-template-rows:none;grid-template-columns:1.6fr 1fr;height:calc(.62in * var(--work))}
+.q .qtext p.ask{margin:4px 0 0}
+
+/* teacher secret */
+.secretrow{display:flex;gap:6px;align-items:center}
+.secretrow input{flex:1 1 auto;min-width:0}
+button.sm{font-size:12px;padding:4px 8px}
+label.chk{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);margin:5px 0 0}
+p.hint{font-size:12px;color:var(--muted);margin:4px 0 0;min-height:1em}

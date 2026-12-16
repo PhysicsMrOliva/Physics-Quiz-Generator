@@ -39,9 +39,10 @@ Grade only from the key and the student's handwriting. Do not solve the problems
 
 Every answer area shows a small gray tag such as `2c`. The tag equals the part's `printed_tag` in the key, and the part's `id` is `Q` + tag (`Q2c`). Question order differs between students, so always match by tag, never by position.
 
-- `a`: the free-body diagram box (on most calculation questions).
+- `a`: the free-body diagram box (on most calculation questions). In Unit 8 (Energy), `a` is usually the energy bar charts (an energy flow or LOL diagram) instead.
 - `gu`: the Given and Unknown boxes.
-- Numeric parts: the **Value** cell holds the number and the **Units** cell holds the unit. Work goes in the Equation and Substitute & solve cells of the same row.
+- Numeric parts: the **Value** cell holds the number and the **Units** cell holds the unit. Work goes in the Equation and Substitute & solve cells of the same row. Unit 8 rows have four work cells: **Starting equation**, **Solve for the unknown (symbols)**, **Substitute (with units)**, then Value and Units. A gray Solve cell marked "already solved for it" needs no entry.
+- Energy bar charts (`energy_bar_charts`, `energy_identification`): one box per state (labeled a, b, c… or A, B, C…), each with GPE, KE and EPE bars, and W = ___ / L = ___ blanks between states.
 - Choice parts: the student marks a box with an X. If more than one box is marked and none is clearly crossed out, award no credit and flag it.
 - Choice parts with `type: "choice_multiple"` ask the student to mark `select` boxes (usually two). Award the point only if exactly the expected boxes are marked.
 - Graph choices (for example, "Which graph shows…") have a checkbox labeled A–D under each small graph. `expected` is the letter.
@@ -51,11 +52,19 @@ Every answer area shows a small gray tag such as `2c`. The tag equals the part's
 
 ## Step 4: Score each criterion
 
+**If the key's `quiz.scoring` is `"standards"`, still check every criterion below, but don't report points. Use the checks as evidence for Step 4S, which replaces points entirely.**
+
 Each part lists `points` by criterion. Score each criterion as all or nothing.
 
 Numeric parts whose `points` contain only `answer` (for example, net-force cells in a data table) need no work shown.
 
 **work (1 point)**: The row shows a correct equation (symbolic, such as f = μN) **and** a substitution with the student's numbers. A bare number with no equation earns 0. An equation alone with no substitution earns 0. For `given_unknown`, award the point if the Given box lists the given quantities with symbols, values and units (names or symbols alone are not enough) and the Unknown box names at least the main quantity being found.
+
+**symbolic (1 point)**: Only on parts whose `points` include `symbolic` (they also give `starting_equation` and `solved_form`). The Solve cell shows the starting equation rearranged for the unknown **using symbols only, before any numbers are substituted** (for example, v = √(2KE/m)). Any algebraically equivalent form counts. Substituting numbers first and then solving earns 0 for this point, even if the answer is right. On these parts, the **work** point means a correct starting equation and a substitution with the student's numbers.
+
+**bars (1 point)** on `energy_identification`: every state shows exactly the energy types in `expected.states` (true = present), with sensible relative sizes (for example, KE at the bottom about as tall as GPE at the top when nothing is lost). One wrong or missing bar anywhere earns 0. **flows (1 point)**: the W and L blanks between states match `expected.transfers` (true = Work or Loss happens there, so the blank shows W or L, or a value; false = 0 or blank).
+
+**bars (1 point)** on `energy_bar_charts`: the values written under the bars match `expected.states` within `accept_pct`, for every state. Empty bars for energies that are 0 count as correct. Apply ECF: if a bar value comes from one of the student's own wrong numeric answers, judge it against that answer. **flows (1 point)**: the W and L values between states match `expected.transfers` (0 or blank where the expected value is 0). Bar heights don't need to be to scale, but a bar drawn with no value earns no credit on quantitative charts.
 
 **answer (1 point)**: The value is within `accept_range`, has 3 significant figures, and has the correct unit. If it is outside the range, apply ECF before marking it wrong.
 
@@ -76,6 +85,35 @@ Numeric parts whose `points` contain only `answer` (for example, net-force cells
 **table_row**: `slides`, `friction`, and `net_force` are 1 point each. No work is required for table rows.
 
 **table_row_directions**: `slides` (Yes, right / Yes, left / No), `friction` (magnitude), `friction_direction` (Right / Left / Neither), and `net_force` are 1 point each. Each row is an independent trial. The friction direction is opposite the direction the block would move (or tends to move); it is Neither only when the two tensions are equal.
+
+## Step 4S: Standards scoring (when `quiz.scoring` is `"standards"`)
+
+The teacher grades on standards, not points. The key gives `standards_scale` (5, 6, 8, 10), `skill_standards` (skill → standard), `standards_used` (the wording and level of each standard on the paper; use this wording in student feedback), each question's `standards`, and each part's `standards` and `skills`.
+
+**1. Score every standard in every question.** For each question and each standard in its `standards` list, collect the parts whose `standards` include it. Those parts are the sub-skills for that standard in that question. Judge them together and give one score:
+
+| Score | Level | In this course's worksheets |
+| --- | --- | --- |
+| 10 | Good understanding | Every part for the standard is right, or wrong only cosmetically: sig figs, a missing or wrong unit, a copying slip that doesn't change the physics. A missing symbolic step alone is not cosmetic. |
+| 8 | Developing understanding | Most parts are right, with an error or omission in the physics or method: a sign error, a wrong rearrangement, a missing Loss or Work term, a missing symbolic step, one wrong bar or energy type. |
+| 6 | Beginning understanding | Some parts are right, but there is a significant conceptual error: GPE treated as KE, Loss added instead of subtracted, "half the height gives half the speed", a stretch measured from zero instead of the natural length, or several parts missing. |
+| 5 | No understanding shown | Attempted, but nothing for this standard shows understanding. |
+
+- Apply error carried forward first (see below). A part that is correct given the student's own earlier wrong value is correct evidence. The mistake counts against the standard of the part where it happened, not the later parts.
+- The Given and Unknown box (`gu`) counts toward every standard in the question, but only as a minor sub-skill: on its own it can lower a 10 to an 8, never further.
+- Equation and substitution (`work`) and the symbolic solve (`symbolic`) are sub-skills of the part's standards, not separate standards.
+- Honors standards (ending in `h`, such as `CL7h`) are judged only on the parts tagged to them, usually the multistage steps.
+
+**2. Skipped vs. started.** In practice mode (`quiz.mode` is `practice`):
+- A question with **no work at all** (every box blank) is **skipped**. Record `skipped` for each of its standards. A skipped question is left out of averages.
+- A question that is **started** is scored in full. Blank parts are missing sub-skills and lower the score, down to 5 if nothing for that standard was done.
+- On assessments (`quiz.mode` is `quiz`), there is no skipping: a blank question scores 5 for each of its standards.
+
+**3. One entry per standard per assignment.** For each student and standard, average that standard's scores over all the questions where it was scored (not skipped), rounded to 2 decimals. Record how many questions were scored and how many were skipped. A standard with every question skipped gets an entry with an empty score and status `skipped`.
+
+**4. Skills, for future regrouping.** For each skill in the parts you scored, give the same kind of 5/6/8/10 judgment on just that skill's parts, averaged the same way. These rows let the teacher change which skills belong to which standard later without regrading.
+
+**5. Feedback is about standards, not points.** For each standard on the assignment, write one short student-facing note: what they did well, or the one thing to fix (for example, "CL3: You added the Loss instead of subtracting it. Energy that leaves the system is subtracted: E_i + W − L = E_f").
 
 ## Error carried forward (ECF)
 
@@ -117,6 +155,45 @@ One row per student in the key, in seat order: seat, name, code, points earned, 
 
 For midterms and finals, also include class-wide results by `unit` and `objective` (points earned out of points possible) in the chat reply.
 
+### Standards mode: different deliverables
+
+When `quiz.scoring` is `"standards"`, replace deliverables 1 and 2 with the files below. The PDFs and the Canvas zip (3 and 4) are still made, with the changes listed. Nothing is entered as a Canvas score for practice.
+
+**1S. Tracker entries: `<Period> <ID> tracker entries.csv`.** One row per student per standard. The columns match the **Entries** tab of the tracking Google Sheet exactly, in this order:
+
+```
+entry_id,graded_on,assignment_date,teacher,course,period,assignment_id,assignment_title,type,student_name,canvas_user_id,code,seat,standard,score,level,questions_scored,questions_skipped,evidence,status,note
+U8-P1-VXFFE-CL3,2026-12-16,2026-12-15,Oliva,Physics,1st,U8-P1,Unit 8 Energy Practice 1,practice,Ava Martinez,16664,VXFFE,1A,CL3,8.67,Developing,3,0,"Q2:8 Q3:10 Q4:8",scored,"Subtract Loss: E_i + W − L = E_f"
+```
+
+- `entry_id` is `<assignment_id>-<code>-<standard>` (skill entries: `<assignment_id>-<code>-<skill>`). If an assignment is regraded, keep the same `entry_id` and set `status` to `correction`.
+- `level` is the scale label for the rounded score: 9 or more is Good, 7 to under 9 is Developing, 5.5 to under 7 is Beginning, and under 5.5 is No understanding.
+- `canvas_user_id` is the first number in the Canvas filename (for example, 16664 in `zechowen_16664_6268546_Scan_bas54_1.pdf`). Leave it blank if the scans aren't Canvas files.
+- `teacher`, `course` and `period` come from the teacher's request. Ask once if they aren't given.
+- `status` is `scored`, `skipped` or `correction`.
+
+**Sending entries to the tracker.** The tracker is a shared Google Sheet that accepts rows only through its Apps Script, using the teacher's own access code. When grading runs on the teacher's computer and `grader/send_to_tracker.py` and `grader/settings.json` exist, run `python3 grader/send_to_tracker.py "<tracker entries.csv>" "<skill entries.csv>"` after the CSVs are checked, and include its one-line result in the report. If it stops with an error, report the error and leave the CSVs for the teacher. Never put the access code, the web app URL or any Canvas token in a file you deliver or in the chat. Resending is safe: rows already in the tracker are skipped. When regrading, send rows with status `correction` (same `entry_id`); the tracker marks the earlier rows `replaced` itself. The tracker stamps the `teacher` column from the access code, so the value in the CSV doesn't matter.
+
+**2S. Skill entries: `<Period> <ID> skill entries.csv`.** The same columns, with `skill` in place of `standard` and an added `standard` column after it (from `skill_standards`).
+
+**3S. Summary: `<Period> <ID> standards summary.csv`.** One row per student in seat order: seat, name, code, one column per standard (the averaged score, or `skipped`), questions skipped, flagged items, status, and the one-sentence feedback.
+
+**PDF changes in standards mode.** The cover page shows a table of each standard with the score, level, and the note from Step 4S, plus each question's standard scores, and a list of any skipped questions with a note that skipped practice gives no evidence. Margin notes give standard scores beside each question (for example, "Q2: CL2 10 · CL3 8") instead of points. Notes for mistakes still start with the part tag. No points or totals appear anywhere.
+
+### 2b. Standards and skills: `<Period> <ID> standards.csv` (points mode, when the key has `standards` or `skills`)
+
+Questions from Unit 8 onward list the `standards` (for example `CL3`) and `skills` (for example `E6`) they give evidence for, and many parts list their own `skills`. Make one row per student per skill, plus one per standard:
+
+```
+code,name,seat,kind,tag,points_earned,points_possible,parts_attempted
+VXFFE,Ava Martinez,1A,skill,E6,5,7,4
+VXFFE,Ava Martinez,1A,standard,CL3,12,15,8
+```
+
+- A part's points count toward each skill in its own `skills` list; parts with no `skills` count toward the question's `skills`.
+- A question's points count toward each of its `standards`.
+- In practice mode these are practice evidence, not grades. In the chat report, name the two skills each class struggled with most.
+
 ### 3. Marked-up feedback PDFs: `<Period> <ID> feedback PDFs.zip`
 
 One PDF per graded student, named `<Last> <First> - <title> feedback.pdf`, where the title is a short form of `quiz.title` (for example, `Reingold Stellan - U7 Practice Friction Challenge feedback.pdf`). Each PDF has:
@@ -153,8 +230,8 @@ The same feedback PDFs, each saved under the **exact original Canvas filename** 
 
 ## Report in the chat
 
-After sending the four files, give the teacher a short report:
-- the class average, and a table of each student's score;
+After sending the files, give the teacher a short report:
+- the class average, and a table of each student's score (in standards mode: the class average for each standard, and the two skills the class struggled with most);
 - students not graded or incomplete, and why;
 - the most common reasons points were lost across the class;
 - judgment calls to check (flagged items, benefit-of-the-doubt readings, ECF);
