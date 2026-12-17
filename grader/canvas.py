@@ -200,13 +200,27 @@ def cmd_create(s, file):
         a = st["assignments"][qid]
         sys.exit(f'{qid} already has a Canvas assignment (id {a["assignment_id"]}, "{a["title"]}"). '
                  f'Change it in Canvas, or use a new quiz_id.')
-    periods = spec.get("periods") or sys.exit("The assignment file needs periods, each with its dates.")
+    cv = Canvas(s)
     sections = s["canvas_sections"]
+    test_id = None
+    if spec.get("test_student"):
+        # only Canvas's Test Student (Student View) can see it, so it's safe to publish
+        enr = cv.get(f'/courses/{s["canvas_course_id"]}/enrollments', {"type[]": "StudentViewEnrollment", "per_page": 100})
+        if not enr:
+            sys.exit("This course has no Test Student yet. In Canvas, open the course, click Student View once, "
+                     "then Leave Student View, and run this again.")
+        test_id = enr[0]["user_id"]
+        periods = {"Test Student": spec["test_student"]}
+    else:
+        periods = spec.get("periods") or sys.exit("The assignment file needs periods, each with its dates.")
     overrides, summary = [], []
     for name, p in periods.items():
-        if name not in sections:
+        if test_id:
+            o = {"student_ids": [test_id], "title": "Test Student"}
+        elif name not in sections:
             sys.exit(f'"{name}" isn\'t in canvas_sections in settings.json (you have: {", ".join(sections)}).')
-        o = {"course_section_id": sections[name]}
+        else:
+            o = {"course_section_id": sections[name]}
         for key, field in (("available_from", "unlock_at"), ("due", "due_at"), ("available_until", "lock_at")):
             if p.get(key):
                 o[field] = to_utc(p[key], tz)
@@ -234,7 +248,6 @@ def cmd_create(s, file):
         "assignment_overrides": overrides,
         "published": bool(spec.get("publish", False)),
     }}
-    cv = Canvas(s)
     group = spec.get("assignment_group") or s.get("canvas_assignment_group")
     if group:
         groups = cv.get(f'/courses/{s["canvas_course_id"]}/assignment_groups', {"per_page": 100})
@@ -244,7 +257,8 @@ def cmd_create(s, file):
         payload["assignment"]["assignment_group_id"] = match[0]["id"]
     a = cv.send("POST", f'/courses/{s["canvas_course_id"]}/assignments', payload)
     st["assignments"][qid] = {"assignment_id": a["id"], "course_id": s["canvas_course_id"], "title": title,
-                              "periods": {n: sections[n] for n in periods}, "created": datetime.now().isoformat(timespec="seconds"),
+                              "periods": ({} if test_id else {n: sections[n] for n in periods}),
+                              **({"test_student_id": test_id} if test_id else {}), "created": datetime.now().isoformat(timespec="seconds"),
                               "lock_at": max((o.get("lock_at") or o["due_at"]) for o in overrides), "open": True}
     save_state(st)
     print(f'Created "{title}" ({qid}) in Canvas — {"published" if payload["assignment"]["published"] else "NOT published yet"}.')
@@ -290,6 +304,8 @@ def cmd_download(s, only=None):
         for name, sec in a["periods"].items():
             for e in cv.get(f"/sections/{sec}/enrollments", {"type[]": "StudentEnrollment", "per_page": 100}):
                 period_of[e["user_id"]] = name
+        if a.get("test_student_id"):
+            period_of[a["test_student_id"]] = "Test"
         subs = cv.get(f"/courses/{course}/assignments/{aid}/submissions", {"include[]": "user", "per_page": 100})
         new = []
         for sub in subs:

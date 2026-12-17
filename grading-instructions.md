@@ -94,10 +94,21 @@ The teacher grades on standards, not points. The key gives `standards_scale` (5,
 
 | Score | Level | In this course's worksheets |
 | --- | --- | --- |
-| 10 | Good understanding | Every part for the standard is right, or wrong only cosmetically: sig figs, a missing or wrong unit, a copying slip that doesn't change the physics. A missing symbolic step alone is not cosmetic. |
+| 10 | Good understanding | Every part for the standard is right in its physics: the right energies or forces, the right starting equation, a correct symbolic solve, and the right quantities substituted. Arithmetic mistakes, significant figures and units don't count here; they count only toward the calculation standard (below). A missing symbolic step is not a calculation mistake. |
 | 8 | Developing understanding | Most parts are right, with an error or omission in the physics or method: a sign error, a wrong rearrangement, a missing Loss or Work term, a missing symbolic step, one wrong bar or energy type. |
 | 6 | Beginning understanding | Some parts are right, but there is a significant conceptual error: GPE treated as KE, Loss added instead of subtracted, "half the height gives half the speed", a stretch measured from zero instead of the natural length, or several parts missing. |
 | 5 | No understanding shown | Attempted, but nothing for this standard shows understanding. |
+
+**The calculation standard (SM8).** Every numeric part with an `answer` point is evidence for SM8 ("Correctly calculate values from equations, reporting answers with 3 significant figures and correct units"), whether or not the key tags it (keys made before December 17, 2026 don't). For content standards (CL2, CL3, …), a part with a correct setup and substitution but a wrong calculated value, wrong significant figures or a wrong or missing unit is **correct**. The value then counts only against SM8. Plugging in the wrong quantity (for example, h_C instead of h_D) is a physics error and counts against the content standard, not SM8. Score SM8 once per question that has numeric answers:
+
+| Score | SM8 in one question |
+| --- | --- |
+| 10 | Every calculated value is right (within `accept_range`, or the ECF value), with at most one significant-figure or unit slip. |
+| 8 | One wrong calculated value, or two or more significant-figure or unit slips. |
+| 6 | Two or more wrong calculated values. |
+| 5 | No calculated value is right. |
+
+A blank answer cell in a started question counts as a wrong value. A value the student never calculated because the setup was missing counts against the content standard, not SM8. In feedback, name the correct value and suggest a reasonableness check when an answer is far off (for example, "a 1,041 m platform isn't realistic").
 
 - Apply error carried forward first (see below). A part that is correct given the student's own earlier wrong value is correct evidence. The mistake counts against the standard of the part where it happened, not the later parts.
 - The Given and Unknown box (`gu`) counts toward every standard in the question, but only as a minor sub-skill: on its own it can lower a 10 to an 8, never further.
@@ -230,7 +241,7 @@ The same feedback PDFs, each saved under the **exact original Canvas filename** 
 
 ## Automatic Canvas mode (when grading a folder from `grader/canvas.py download`)
 
-The scans arrive in `submissions/<quiz_id>/<timestamp>/` with a `manifest.csv` instead of a Canvas zip. The filenames follow the Canvas pattern (`<name>_<canvas_user_id>_<submission_id>_<n>_<file>`), and a student's pages may be several image files, listed in order in the manifest's `files` column. Use the manifest's `period` and `canvas_user_id` for each student, instead of asking for them. Find the grading keys in `keys/`: there is one key per period, and its `quiz.id` matches the folder's `<quiz_id>`.
+The scans arrive in `submissions/<quiz_id>/<timestamp>/` with a `manifest.csv` instead of a Canvas zip. The filenames follow the Canvas pattern (`<name>_<canvas_user_id>_<submission_id>_<n>_<file>`), and a student's pages may be several image files, listed in order in the manifest's `files` column. Use the manifest's `period` and `canvas_user_id` for each student, instead of asking for them. In the tracker CSVs, write the period without the word "Period" (`1st Period` becomes `1st`), because that's how the tracker names sections. Find the grading keys in `keys/`: there is one key per period, and its `quiz.id` matches the folder's `<quiz_id>`.
 
 Differences from the normal deliverables:
 - Skip the Canvas re-upload zip (deliverable 4). Instead, write `returns.csv` in the same folder with the columns `quiz_id,canvas_user_id,attempt,complete,pdf,comment`. `pdf` is the student's feedback PDF filename (save the PDFs in the folder, not in a zip). `attempt` comes from the manifest.

@@ -15,3 +15,6 @@ rosters/
 grader/canvas_state.json
 keys/
 grader/hourly.log
+
+# Test-only assignment files
+assignments/TEST-*.json

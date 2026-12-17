@@ -10,7 +10,7 @@ Reads tracker_url and tracker_code from settings.json next to this script (never
 settings.json to GitHub). Safe to run twice: rows already in the tracker are skipped.
 Uses only the Python standard library.
 """
-import csv, json, pathlib, sys, urllib.request, urllib.error
+import csv, json, pathlib, re, sys, urllib.request, urllib.error
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import google_auth
 
@@ -32,6 +32,9 @@ def read_rows(path):
     with open(path, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
+        # Canvas calls sections "1st Period"; the tracker knows them as "1st"
+        if r.get("period"):
+            r["period"] = re.sub(r"\s*period\s*$", "", r["period"].strip(), flags=re.I)
         for k in NUMERIC:
             v = (r.get(k) or "").strip()
             if v:

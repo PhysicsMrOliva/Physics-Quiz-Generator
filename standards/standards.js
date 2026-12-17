@@ -59,6 +59,14 @@ QB.setStandards({
    "status": "active"
   },
   {
+   "code": "SM8",
+   "standard": "Correctly calculate values from equations, reporting answers with 3 significant figures and correct units",
+   "unit": "0. Science & Math Toolkit",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "active"
+  },
+  {
    "code": "LM1",
    "standard": "Describe the motion of objects using key vocabulary including position, distance, displacement, speed, velocity, and acceleration",
    "unit": "1. Linear Motion",
@@ -609,6 +617,13 @@ QB.setStandards({
    "description": "Calculate work done by a force at an angle with W = F·Δx·cosθ",
    "level": "Honors",
    "unit": "8. Energy"
+  },
+  {
+   "skill": "M1",
+   "standard": "SM8",
+   "description": "Calculate a value correctly from an equation, with 3 significant figures and correct units",
+   "level": "All",
+   "unit": "All units"
   }
  ]
 });

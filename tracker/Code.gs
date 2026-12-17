@@ -154,8 +154,10 @@ function appendRows_(tabName, cols, rows, teacher, addStudents) {
   var iId = 0, iStatus = cols.indexOf("status"), iPeriod = cols.indexOf("period");
   var last = sh.getLastRow();
   var existing = last > 1 ? sh.getRange(2, 1, last - 1, cols.length).getValues() : [];
-  var byId = {};
-  existing.forEach(function (r, i) { var id = String(r[iId]); (byId[id] = byId[id] || []).push(i); });
+  var byId = {}, iTeacher = cols.indexOf("teacher");
+  // entry_ids are unique per teacher: two teachers can use the same quiz ID and section names
+  var key_ = function (t, id) { return lc_(t) + "|" + String(id).trim(); };
+  existing.forEach(function (r, i) { var k = key_(r[iTeacher], r[iId]); (byId[k] = byId[k] || []).push(i); });
 
   var out = [], skipped = [], replaced = 0, errors = [], toReplace = [];
   rows.forEach(function (row, n) {
@@ -166,7 +168,7 @@ function appendRows_(tabName, cols, rows, teacher, addStudents) {
     if (!id) { errors.push("row " + (n + 1) + ": missing entry_id"); return; }
     if (STATUSES.indexOf(status) < 0) { errors.push("row " + (n + 1) + ": status must be scored, skipped or correction"); return; }
     if (teacher.sections.length && teacher.sections.map(lc_).indexOf(lc_(vals[iPeriod])) < 0) { errors.push("row " + (n + 1) + ": section '" + vals[iPeriod] + "' isn't one of " + teacher.name + "'s sections"); return; }
-    var prior = (byId[id] || []).filter(function (i) { var st = String(existing[i][iStatus]); return st === "scored" || st === "correction" || st === "skipped"; });
+    var prior = (byId[key_(teacher.name, id)] || []).filter(function (i) { var st = String(existing[i][iStatus]); return st === "scored" || st === "correction" || st === "skipped"; });
     if (status !== "correction" && prior.length) { skipped.push(id); return; } // already recorded (safe to resend a batch)
     if (status === "correction") prior.forEach(function (i) { toReplace.push(i); });
     out.push(vals);

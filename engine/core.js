@@ -225,12 +225,22 @@ QB.checkStandards = function (unit, samples = 3) {
   }
   return [...new Set(out)];
 };
+QB.CALC_SKILL = "M1";
 function annotateStandards(q, g) {
   const map = usesStandards(g.unit) ? QB.skillStandards : g.unit.skillStandards;
   if (!map) return q;
   const std = p => { const s = (p.skills || []).map(k => map[k]).filter(Boolean); return [...new Set(s.length ? s : (g.standards || []))]; };
   for (const p of q.spec) if (p.type !== "gu") p.standards = std(p);
+  // Every calculated answer is also evidence for the calculation standard (QB.CALC_SKILL, e.g. M1 → SM8):
+  // arithmetic, significant figures and units. Content standards judge only the physics setup.
+  const calc = usesStandards(g.unit) && map[QB.CALC_SKILL];
+  if (calc) for (const p of q.spec) if (p.type === "num" && p.pts && p.pts.answer) {
+    p.skills = [...new Set([...(p.skills || []), QB.CALC_SKILL])];
+    p.standards = [...new Set([...p.standards, calc])];
+  }
+  const content = new Set(q.spec.filter(p => p.type !== "gu").flatMap(p => (p.standards || []).filter(s => s !== calc)));
   q.standards = [...new Set(q.spec.flatMap(p => p.standards || []))].sort();
-  for (const p of q.spec) if (p.type === "gu") p.standards = q.standards.slice();
+  // The Given/Unknown box counts toward the question's content standards, not the calculation standard.
+  for (const p of q.spec) if (p.type === "gu") p.standards = [...content].sort();
   return q;
 }
