@@ -293,7 +293,7 @@ def safe(text):
     return re.sub(r"[^A-Za-z0-9._-]+", "", text.replace(" ", "")) or "file"
 
 
-def assignment_status(cv, st, a):
+def assignment_status(cv, st, a, test_period="Test"):
     """Live from Canvas: each student's period, each period's due time, and the submissions not yet downloaded."""
     course, aid = a["course_id"], a["assignment_id"]
     period_of, due_of = {}, {}
@@ -302,13 +302,14 @@ def assignment_status(cv, st, a):
         for e in cv.get(f"/sections/{sec}/enrollments", {"type[]": "StudentEnrollment", "per_page": 100}):
             period_of[e["user_id"]] = name
     if a.get("test_student_id"):
-        period_of[a["test_student_id"]] = "Test"
+        # the tracker only accepts the teacher's own sections, so the Test Student is filed under the first one
+        period_of[a["test_student_id"]] = test_period
     # due times come from Canvas each time, so a due date changed in Canvas is followed
     for o in cv.get(f"/courses/{course}/assignments/{aid}/overrides", {"per_page": 100}):
         if o.get("course_section_id") and int(o["course_section_id"]) in sec_name:
             due_of[sec_name[int(o["course_section_id"])]] = o.get("due_at")
         elif o.get("student_ids") and a.get("test_student_id") in o["student_ids"]:
-            due_of["Test"] = o.get("due_at")
+            due_of[test_period] = o.get("due_at")
     subs = cv.get(f"/courses/{course}/assignments/{aid}/submissions", {"include[]": "user", "per_page": 100})
     waiting = []
     for sub in subs:
@@ -333,7 +334,7 @@ def cmd_download(s, only=None, now_mode=False, period=None):
         if not only and not a.get("open", True):
             continue
         course, aid = a["course_id"], a["assignment_id"]
-        period_of, due_of, waiting = assignment_status(cv, st, a)
+        period_of, due_of, waiting = assignment_status(cv, st, a, next(iter(s["canvas_sections"]), "Test"))
         new, held = [], 0
         for sub in waiting:
             per = period_of.get(sub["user_id"], "")
@@ -393,7 +394,7 @@ def cmd_now(s):
     print("Open assignments:\n")
     info = []
     for n, (qid, a) in enumerate(open_ones, 1):
-        period_of, due_of, waiting = assignment_status(cv, st, a)
+        period_of, due_of, waiting = assignment_status(cv, st, a, next(iter(s["canvas_sections"]), "Test"))
         counts = {}
         for sub in waiting:
             per = period_of.get(sub["user_id"], "?")
