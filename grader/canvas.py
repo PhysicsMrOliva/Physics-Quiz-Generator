@@ -4,7 +4,9 @@
   python3 grader/canvas.py setup                    list your courses and their sections (to fill in settings.json)
   python3 grader/canvas.py create FILE.json         create a Canvas assignment from an assignment file
   python3 grader/canvas.py list                     show the assignments this script has created
-  python3 grader/canvas.py download [QUIZ_ID]       download new submissions (all open assignments, or one)
+  python3 grader/canvas.py download [QUIZ_ID]       download work for periods whose due time has passed
+        [--now] [--period NAME]                     --now: download right away, even before the due time
+  python3 grader/canvas.py now                      Grade now: choose an assignment and period, download right away
   python3 grader/canvas.py return RETURNS.csv       post marked-up PDFs as comments and set Complete/Incomplete
 
 Reads canvas_url, canvas_token, canvas_course_id and canvas_sections from settings.json (never commit it).
@@ -79,6 +81,8 @@ class Canvas:
             sys.exit(f"Canvas error {e.code} for {method} {url}: {body}")
         except urllib.error.URLError as e:
             sys.exit(f"Couldn't reach Canvas ({e.reason}). Check canvas_url and your internet connection.")
+        except (TimeoutError, OSError) as e:  # a slow or dropped connection; the next run tries again
+            sys.exit(f"Canvas didn't answer in time ({e.__class__.__name__}). It will try again on the next run.")
 
     def get(self, path, params=None):
         """GET that follows Canvas pagination and returns a list (or a single object)."""
@@ -289,8 +293,37 @@ def safe(text):
     return re.sub(r"[^A-Za-z0-9._-]+", "", text.replace(" ", "")) or "file"
 
 
-def cmd_download(s, only=None):
-    """Download new submissions (or new attempts) and write a manifest for the grader."""
+def assignment_status(cv, st, a):
+    """Live from Canvas: each student's period, each period's due time, and the submissions not yet downloaded."""
+    course, aid = a["course_id"], a["assignment_id"]
+    period_of, due_of = {}, {}
+    sec_name = {int(sec): name for name, sec in a["periods"].items()}
+    for name, sec in a["periods"].items():
+        for e in cv.get(f"/sections/{sec}/enrollments", {"type[]": "StudentEnrollment", "per_page": 100}):
+            period_of[e["user_id"]] = name
+    if a.get("test_student_id"):
+        period_of[a["test_student_id"]] = "Test"
+    # due times come from Canvas each time, so a due date changed in Canvas is followed
+    for o in cv.get(f"/courses/{course}/assignments/{aid}/overrides", {"per_page": 100}):
+        if o.get("course_section_id") and int(o["course_section_id"]) in sec_name:
+            due_of[sec_name[int(o["course_section_id"])]] = o.get("due_at")
+        elif o.get("student_ids") and a.get("test_student_id") in o["student_ids"]:
+            due_of["Test"] = o.get("due_at")
+    subs = cv.get(f"/courses/{course}/assignments/{aid}/submissions", {"include[]": "user", "per_page": 100})
+    waiting = []
+    for sub in subs:
+        if not sub.get("attachments") or sub.get("workflow_state") == "unsubmitted":
+            continue
+        seen = st["submissions"].get(f'{aid}:{sub["user_id"]}', {})
+        if seen.get("downloaded_attempt") == sub.get("attempt"):
+            continue
+        waiting.append(sub)
+    return period_of, due_of, waiting
+
+
+def cmd_download(s, only=None, now_mode=False, period=None):
+    """Download new submissions (or new attempts) and write a manifest for the grader.
+    Normally a period's work is downloaded only after that period's due time; now_mode downloads it right away."""
     st, cv, tz = load_state(), Canvas(s), s.get("timezone", "America/Los_Angeles")
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     total = 0
@@ -300,30 +333,27 @@ def cmd_download(s, only=None):
         if not only and not a.get("open", True):
             continue
         course, aid = a["course_id"], a["assignment_id"]
-        period_of = {}
-        for name, sec in a["periods"].items():
-            for e in cv.get(f"/sections/{sec}/enrollments", {"type[]": "StudentEnrollment", "per_page": 100}):
-                period_of[e["user_id"]] = name
-        if a.get("test_student_id"):
-            period_of[a["test_student_id"]] = "Test"
-        subs = cv.get(f"/courses/{course}/assignments/{aid}/submissions", {"include[]": "user", "per_page": 100})
-        new = []
-        for sub in subs:
-            if not sub.get("attachments") or sub.get("workflow_state") == "unsubmitted":
+        period_of, due_of, waiting = assignment_status(cv, st, a)
+        new, held = [], 0
+        for sub in waiting:
+            per = period_of.get(sub["user_id"], "")
+            if period and per.lower() != period.lower():
                 continue
-            key = f'{aid}:{sub["user_id"]}'
-            seen = st["submissions"].get(key, {})
-            if seen.get("downloaded_attempt") == sub.get("attempt"):
+            due = due_of.get(per)
+            if not now_mode and (not due or now < due):
+                held += 1  # not due yet for this period; graded after the due time, or with Grade now
                 continue
             new.append(sub)
         if not new:
             # an assignment is finished once every period has closed and nothing new came in
-            if a.get("lock_at") and a["lock_at"] < now and not only:
+            if a.get("lock_at") and a["lock_at"] < now and not only and not held:
                 a["open"] = False
             continue
         stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
-        folder = SUBMISSIONS / qid / stamp
-        folder.mkdir(parents=True, exist_ok=True)
+        folder, n = SUBMISSIONS / qid / stamp, 2
+        while folder.exists():  # never add to an earlier batch, even one from the same minute
+            folder, n = SUBMISSIONS / qid / f"{stamp}_{n}", n + 1
+        folder.mkdir(parents=True)
         rows = []
         for sub in new:
             u = sub.get("user") or {}
@@ -350,6 +380,42 @@ def cmd_download(s, only=None):
     save_state(st)
     if not total:
         print("No new submissions.")
+
+
+def cmd_now(s):
+    """Teacher's 'Grade now': pick an open assignment and period, and download its work right away."""
+    st, cv, tz = load_state(), Canvas(s), s.get("timezone", "America/Los_Angeles")
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    open_ones = [(q, a) for q, a in st["assignments"].items() if a.get("open", True)]
+    if not open_ones:
+        print("No open assignments.")
+        return
+    print("Open assignments:\n")
+    info = []
+    for n, (qid, a) in enumerate(open_ones, 1):
+        period_of, due_of, waiting = assignment_status(cv, st, a)
+        counts = {}
+        for sub in waiting:
+            per = period_of.get(sub["user_id"], "?")
+            counts[per] = counts.get(per, 0) + 1
+        info.append((qid, a, due_of))
+        print(f'  {n}. {a["title"]} ({qid})')
+        for per, due in sorted(due_of.items()):
+            when = local(due, tz) + (" (past)" if due and due < now else "")
+            print(f'       {per}: due {when}, {counts.get(per, 0)} new submission(s) waiting')
+    pick = input("\nWhich assignment? Type its number (or press Return to cancel): ").strip()
+    if not pick.isdigit() or not 1 <= int(pick) <= len(info):
+        print("Cancelled.")
+        return
+    qid, a, due_of = info[int(pick) - 1]
+    periods = sorted(due_of)
+    if len(periods) > 1:
+        names = ", ".join(f"{i}. {p}" for i, p in enumerate(periods, 1))
+        which = input(f"Which period? {names}, or press Return for all: ").strip()
+        period = periods[int(which) - 1] if which.isdigit() and 1 <= int(which) <= len(periods) else None
+    else:
+        period = None
+    cmd_download(s, qid, now_mode=True, period=period)
 
 
 def cmd_return(s, file):
@@ -402,7 +468,17 @@ def main(argv):
     elif cmd == "list":
         cmd_list(load_settings())
     elif cmd == "download":
-        cmd_download(load_settings(), argv[1] if len(argv) > 1 else None)
+        args = [x for x in argv[1:]]
+        now_mode = "--now" in args
+        period = None
+        if "--period" in args:
+            i = args.index("--period")
+            period = args[i + 1] if i + 1 < len(args) else sys.exit("--period needs a name, for example --period \"1st Period\"")
+            del args[i:i + 2]
+        args = [x for x in args if x != "--now"]
+        cmd_download(load_settings(), args[0] if args else None, now_mode, period)
+    elif cmd == "now":
+        cmd_now(load_settings())
     elif cmd == "return" and len(argv) == 2:
         cmd_return(load_settings(), argv[1])
     else:

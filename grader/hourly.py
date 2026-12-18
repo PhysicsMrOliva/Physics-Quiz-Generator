@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Hourly job on the teacher's Mac (started by launchd; see install_hourly.sh).
+"""Job on the teacher's Mac, every 15 minutes (started by launchd; see install_hourly.sh).
 
 1. Send finished batches: for each submissions/<quiz_id>/<batch>/ folder with ready.txt and no sent.txt,
    send its tracker CSVs to the tracker, return the PDFs to Canvas, then write sent.txt.
-2. Download new submissions for open assignments (canvas.py download).
+2. Download new submissions for periods whose due time has passed (canvas.py download).
+   Before the due time, work is downloaded only with Grade now.command.
 
 Claude grades the downloaded folders in between (a scheduled task) and writes ready.txt when done.
 Everything is logged to grader/hourly.log. Tokens never leave this Mac.
