@@ -13,7 +13,7 @@ function evalExpr(expr, givens, spec){
   let e=expr.replace(/\{(\w+)\}/g,(_,t)=>{const p=spec.find(x=>x.tag===t);return "("+p.value+")";});
   const keys=Object.keys(givens).sort((a,b)=>b.length-a.length);
   for(const k of keys){ let v=givens[k].value; e=e.replace(new RegExp("\\b"+k+"\\b","g"),"("+v+")"); }
-  e=e.replace(/\bg\b/g,"("+G+")").replace(/\^/g,"**").replace(/\bsqrt\b/g,"Math.sqrt").replace(/\bcos\(([^)]*)\)/g,"Math.cos(($1)*Math.PI/180)");
+  e=e.replace(/\bg\b/g,"("+G+")").replace(/\^/g,"**").replace(/\bsqrt\b/g,"Math.sqrt").replace(/\b(cos|sin|tan)\(([^)]*)\)/g,"Math.$1(($2)*Math.PI/180)");
   return Function("return "+e)();
 }
 const UID=process.argv[3]||"U8"; const unit=QB.units.find(u=>u.id===UID); let n=0, bad=[];

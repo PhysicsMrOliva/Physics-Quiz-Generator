@@ -195,7 +195,7 @@ function guBlock() {
 const STANDARDS_SCALE = {
   name: "5-6-8-10 (after Kelly O'Shea)",
   levels: [
-    { score: 10, label: "Good understanding", meaning: "All relevant sub-skills are shown; any errors are merely cosmetic (sig figs, a missing unit, a copying slip that doesn't change the physics)." },
+    { score: 10, label: "Good understanding", meaning: "All relevant sub-skills are shown and the physics is right. Arithmetic, significant figures and units count only toward SM8, the calculation standard." },
     { score: 8, label: "Developing understanding", meaning: "Several sub-skills are shown, with some errors or omissions (for example a sign error, a wrong rearrangement, a missing Loss term)." },
     { score: 6, label: "Beginning understanding", meaning: "Some sub-skills are shown; significant conceptual errors may be present (for example treating GPE as KE, adding Loss instead of subtracting it)." },
     { score: 5, label: "No understanding shown", meaning: "Attempted, but the work shows no understanding of the skill. On assessments, a blank also scores 5." },

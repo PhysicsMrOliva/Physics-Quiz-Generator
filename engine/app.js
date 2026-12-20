@@ -239,7 +239,10 @@ function generate() {
   // The random numbers come from numSeed. With a teacher secret, the public code alone can't recreate them.
   // seedId (without the secret) still names the quiz in QR codes and quiz codes, so nothing secret is printed.
   S.numSeed = secret ? `${S.seedId}|s:${cyrb53(secret).toString(36)}${cyrb53(secret, 7).toString(36)}` : S.seedId;
-  S.scoring = Object.keys(S.bp).length && Object.keys(S.bp).every(uid => QB.byUid[uid] && usesStandards(QB.byUid[uid].unit)) ? "standards" : "points";
+  // Standards units: practice is scored on standards only; quizzes keep points for the grade AND get standards scores.
+  const allStd = Object.keys(S.bp).length && Object.keys(S.bp).every(uid => QB.byUid[uid] && usesStandards(QB.byUid[uid].unit));
+  S.scoring = !allStd ? "points" : S.mode === "practice" ? "standards" : "both";
+  S.hasStd = S.scoring !== "points";
   S.modeLabel = S.mode === "practice" ? "Practice" : "Quiz";
   S.titleWithMode = new RegExp(`\\b${S.modeLabel}\\b`, "i").test(S.title) ? S.title : `${S.title} (${S.modeLabel})`;
   if (!Object.keys(S.bp).length) { document.getElementById("warn").textContent = "Choose at least one question group first."; return; }
@@ -257,7 +260,8 @@ function generate() {
     codes.set(code, (codes.get(code) || []).concat(st.name));
     names.set(st.name.toLowerCase(), (names.get(st.name.toLowerCase()) || 0) + 1);
     const seatTxt = st.group ? `${st.group}${st.seat}` : st.seat || "—";
-    const gutTxt = q => S.scoring === "standards" ? (q.standards || []).join(" ") : `${q.pts} pts`;
+    const gutTxt = q => S.scoring === "standards" ? (q.standards || []).join(" ")
+      : S.scoring === "both" ? `${q.pts} pts<br><span class="gstd">${(q.standards || []).join(" ")}</span>` : `${q.pts} pts`;
     const stdAll = [...new Set(qs.flatMap(q => q.standards || []))].sort();
     const scoreBox = S.scoring === "standards" ? `<div><small>Standards</small>${esc(stdAll.join(", "))}</div>` : `<div><small>Score</small>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/ ${total}</div>`;
     const items = qs.map((q, i) => el(`<div class="q" data-i="${i}"><div class="gut"><b class="qnum"></b><small>${gutTxt(q)}</small><i>${q.gid}</i></div>${q.html}</div>`));
@@ -328,8 +332,8 @@ function keyRows(q, n, tol) {
   return out;
 }
 function keyBlock(st, seatTxt, code, total, qs, S) {
-  const stdMode = S.scoring === "standards";
-  let html = `<div class="kblock"><h4>${esc(st.name)} <span>Seat ${esc(seatTxt)}, code ${code}, ${stdMode ? "standards " + [...new Set(qs.flatMap(q => q.standards || []))].sort().join(", ") : total + " pts"}</span></h4><div class="kcols">`;
+  const stdMode = S.hasStd, ptsToo = S.scoring !== "standards";
+  let html = `<div class="kblock"><h4>${esc(st.name)} <span>Seat ${esc(seatTxt)}, code ${code}, ${[ptsToo ? total + " pts" : "", stdMode ? "standards " + [...new Set(qs.flatMap(q => q.standards || []))].sort().join(", ") : ""].filter(Boolean).join(", ")}</span></h4><div class="kcols">`;
   qs.forEach((q, i) => {
     html += `<div class="kq"><div class="kt">Q${i + 1}. ${q.gid} <small>${q.summary}${stdMode ? " · " + (q.standards || []).join(" ") : ""}</small></div><table class="kt"><colgroup><col style="width:42%"><col style="width:27%"><col style="width:24%"><col style="width:7%"></colgroup>`;
     for (const r of keyRows(q, i + 1, S.tol)) {
@@ -387,7 +391,7 @@ function studentKeyJSON(st, seatTxt, code, total, qs, pages, nContent, S) {
 function keyJSON(S, students) {
   return {
     format: KEY_FORMAT,
-    quiz: { id: S.quizId, mode: S.mode, ...(S.secretUsed ? { teacher_secret_used: true } : {}), ...(S.scoring === "standards" ? { scoring: "standards" } : {}), title: S.title, date: S.date || null, generated: new Date().toISOString(), course: QB.course.name, g: G, sig_figs: SF(), tolerance_pct: Math.round(S.tol * 100),
+    quiz: { id: S.quizId, mode: S.mode, ...(S.secretUsed ? { teacher_secret_used: true } : {}), ...(S.hasStd ? { scoring: S.scoring } : {}), title: S.title, date: S.date || null, generated: new Date().toISOString(), course: QB.course.name, g: G, sig_figs: SF(), tolerance_pct: Math.round(S.tol * 100),
       engine_version: QB.ENGINE_VERSION, units: Object.fromEntries(QB.units.map(u => [u.id, u.version])), blueprint: S.blueprint },
     conventions: {
       student_id: "Each page footer prints 'Quiz code XXXXX' and 'Page i of n'. The code uses only the letters ACDEFHJKMNPRTUVWXY and digits 3479.",
@@ -397,12 +401,14 @@ function keyJSON(S, students) {
       expr: "expr gives how a value is computed from givens (by symbol) and earlier parts (by part id). Use it for error carried forward: substitute the student's own values for the parts in depends_on.",
       points: "points lists each scoring criterion and its value. work = correct equation AND substitution shown; answer = value within accept_range (or consistent with carried-forward values), 3 significant figures, correct units.",
     },
-    ...(S.scoring === "standards" ? {
+    ...(S.hasStd ? {
       standards_scale: STANDARDS_SCALE,
       skill_standards: Object.assign({}, QB.skillStandards),
       standards_used: Object.fromEntries([...new Set(students.flatMap(s => s.questions.flatMap(q => q.standards || [])))].sort()
         .map(c => [c, QB.standards[c] ? { standard: QB.standards[c].standard, level: QB.standards[c].level, status: QB.standards[c].status } : { standard: "(not in standards.csv)" }])),
-      standards_conventions: "quiz.scoring is 'standards': grade each question's standards on standards_scale, not points. Each part lists the standards it gives evidence for (from its skills via skill_standards). 'points' are kept only to show which criteria each part has.",
+      standards_conventions: S.scoring === "both"
+        ? "quiz.scoring is 'both': score points exactly as in a points quiz (they make the grade) AND score each question's standards on standards_scale (they go to the tracker). Each part lists the standards it gives evidence for (from its skills via skill_standards)."
+        : "quiz.scoring is 'standards': grade each question's standards on standards_scale, not points. Each part lists the standards it gives evidence for (from its skills via skill_standards). 'points' are kept only to show which criteria each part has.",
     } : {}),
     students,
   };

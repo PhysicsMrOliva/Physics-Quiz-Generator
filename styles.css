@@ -93,6 +93,7 @@ details.unit .bp{margin:0 6px 6px;width:calc(100% - 12px)}
 .q .gut{position:absolute;left:0;top:6px;width:30px;font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
 .q .gut b{display:block;font-size:13pt;line-height:1}
 .q .gut small{display:block;font-size:7.5pt;color:#555;margin-top:3px;line-height:1.15}
+.q .gut .gstd{font-size:6.5pt;color:#777;letter-spacing:.2px}
 .q .gut i{display:block;font-style:normal;font-size:7pt;color:#aaa}
 .q .qbody{display:flex;gap:14px;align-items:flex-start}
 .q .qtext{flex:1}

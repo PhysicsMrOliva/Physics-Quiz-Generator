@@ -282,6 +282,17 @@ function genD1(rng, variant) {
       P("d", "GPE at release", KE + Gf, "J", "{b} + {c}", ["b", "c"], "E<sub>i</sub> + W − L = E<sub>f</sub>", "GPE<sub>i</sub> = GPE<sub>f</sub> + KE<sub>f</sub>", ["E6"]),
       P("e", "Release height", (KE + Gf) / (m * G), "m", "{d} / (m * g)", ["d"], "GPE = mgh", "h = GPE / (mg)", ["E5"])];
     fig = pendulumSVG();
+  } else if (variant === "coaster") {
+    const m = sf3(rng.uni(200, 600)), h1 = sf3(rng.uni(20, 45)), v1 = sf3(rng.uni(2, 8)), h2 = sf3(rng.uni(5, 0.6 * h1));
+    const G1 = m * G * h1, K1 = 0.5 * m * v1 * v1, G2 = m * G * h2, K2 = G1 + K1 - G2;
+    text = `A ${fmt3(m)} kg roller coaster car passes over the top of a hill ${fmt3(h1)} m high at ${fmt3(v1)} m/s. It rolls down and over the top of a second hill ${fmt3(h2)} m high. Neglect friction and drag. Find its speed at the top of the second hill.`;
+    givens = { m: { value: m, unit: "kg" }, h_1: { value: h1, unit: "m" }, v_1: { value: v1, unit: "m/s" }, h_2: { value: h2, unit: "m" }, g: { value: G, unit: "m/s^2" } };
+    states = [state("i", "top of first hill", { GPE: G1, KE: K1 }), state("f", "top of second hill", { GPE: G2, KE: K2 })];
+    spec = [P("b", "GPE at the first hill", G1, "J", "m * g * h_1", [], "GPE = mgh", "", ["E5"]), P("c", "KE at the first hill", K1, "J", "0.5 * m * v_1^2", [], "KE = ½mv²", "", ["E5"]),
+      P("d", "GPE at the second hill", G2, "J", "m * g * h_2", [], "GPE = mgh", "", ["E5"]),
+      P("e", "KE at the second hill", K2, "J", "{b} + {c} - {d}", ["b", "c", "d"], "E<sub>i</sub> + W − L = E<sub>f</sub>", "KE<sub>f</sub> = GPE<sub>i</sub> + KE<sub>i</sub> − GPE<sub>f</sub>", ["E6"]),
+      P("f", "Speed at the second hill", Math.sqrt(2 * K2 / m), "m/s", "sqrt(2 * {e} / m)", ["e"], "KE = ½mv²", "v = √(2KE / m)", ["E5"])];
+    fig = hillSVG(["i", "", "f"], "down");
   } else {
     const m = sf3(rng.uni(0.5, 2)), v = sf3(rng.uni(1, 4)), KE = 0.5 * m * v * v;
     text = `A student releases the spring on a ${fmt3(m)} kg cart at rest. When the spring returns to its natural length, the cart is moving at ${fmt3(v)} m/s. Neglect friction and drag. How much energy was stored in the spring?`;
@@ -366,6 +377,24 @@ function genE1(rng, variant) {
       P("c", "Spring constant", kk, "N/m", "{b} / {a}", ["a", "b"], "F<sub>el</sub> = kΔx", "k = F / Δx", ["E10"]),
       P("d", `Mass that makes the spring ${fmt3(L2)} m long`, kk * (L2 - L0) / G, "kg", "{c} * (L_2 - L_0) / g", ["c"], "mg = kΔx", "m = kΔx / g", ["E10"]),
       P("e", `Length of the spring with a ${fmt3(m3)} kg mass`, L0 + m3 * G / kk, "m", "L_0 + m_3 * g / {c}", ["c"], "mg = kΔx", "L = L<sub>0</sub> + mg / k", ["E10"])];
+  } else if (variant === "scale") {
+    const k = sf3(rng.uni(50, 400)), F1 = sf3(rng.uni(5, 20)), x1c = sf3(F1 / k * 100), kk = F1 / (x1c / 100);
+    const F2 = sf3(rng.uni(2, 25)), x3c = sf3(rng.uni(2, 12));
+    text = `The spring in a hanging spring scale stretches ${fmt3(x1c)} cm when a ${fmt3(F1)} N weight hangs from it at rest.`;
+    givens = { dx_1: { value: x1c, unit: "cm" }, F_1: { value: F1, unit: "N" }, F_2: { value: F2, unit: "N" }, dx_3: { value: x3c, unit: "cm" } };
+    spec = [GU, P("a", "Spring constant (in N/m)", kk, "N/m", "F_1 / (dx_1 / 100)", [], "F<sub>el</sub> = kΔx", "k = F / Δx", ["E10"]),
+      P("b", `Stretch with a ${fmt3(F2)} N weight (in cm)`, F2 / kk * 100, "cm", "F_2 / {a} * 100", ["a"], "F<sub>el</sub> = kΔx", "Δx = F / k", ["E10"]),
+      P("c", `Weight that stretches it ${fmt3(x3c)} cm`, kk * x3c / 100, "N", "{a} * dx_3 / 100", ["a"], "F<sub>el</sub> = kΔx", "", ["E10"])];
+  } else if (variant === "seat") {
+    const L0 = sf3(rng.uni(8, 15)), m1 = sf3(rng.uni(50, 80)), k = sf3(rng.uni(20000, 60000)), L1 = sf3(L0 - m1 * G / k * 100);
+    const x1 = (L0 - L1) / 100, kk = m1 * G / x1, m2 = sf3(rng.uni(45, 95)), L3 = sf3(L0 - (L0 - L1) * rng.uni(1.2, 1.8));
+    text = `A chair cushion sits on a spring ${fmt3(L0)} cm tall. When a ${fmt3(m1)} kg student sits still on it, the spring is ${fmt3(L1)} cm tall.`;
+    givens = { L_0: { value: L0, unit: "cm" }, m_1: { value: m1, unit: "kg" }, L_1: { value: L1, unit: "cm" }, m_2: { value: m2, unit: "kg" }, L_3: { value: L3, unit: "cm" }, g: { value: G, unit: "m/s^2" } };
+    spec = [GU, P("a", "Compression of the spring (in m)", x1, "m", "(L_0 - L_1) / 100", [], "Δx = L<sub>0</sub> − L", "", ["E10"]),
+      P("b", "Spring force (the student sits still)", m1 * G, "N", "m_1 * g", [], "F<sub>el</sub> = mg", "", ["E10"]),
+      P("c", "Spring constant", kk, "N/m", "{b} / {a}", ["a", "b"], "F<sub>el</sub> = kΔx", "k = F / Δx", ["E10"]),
+      P("d", `Height of the spring with a ${fmt3(m2)} kg student (in cm)`, L0 - m2 * G / kk * 100, "cm", "L_0 - m_2 * g / {c} * 100", ["c"], "mg = kΔx", "L = L<sub>0</sub> − mg / k", ["E10"]),
+      P("e", `Mass of a student who compresses it to ${fmt3(L3)} cm`, kk * (L0 - L3) / 100 / G, "kg", "{c} * (L_0 - L_3) / 100 / g", ["c"], "mg = kΔx", "m = kΔx / g", ["E10"])];
   } else {
     const L0 = sf3(rng.uni(0.35, 0.5)), k = sf3(rng.uni(300, 1500)), F1 = sf3(rng.uni(30, 80)), L1 = sf3(L0 - F1 / k), x1 = L0 - L1, kk = F1 / x1;
     const L2 = sf3(L0 - x1 * rng.uni(1.4, 2.2)), F3 = sf3(F1 * rng.uni(0.4, 0.8));
@@ -496,6 +525,12 @@ function genG1(rng, variant) {
     text = `A spring launcher sends a cart off at ${fmt3(v)} m/s. The spring is replaced with one whose spring constant is ${fmtK(a) || a + " times"} as large${a === 0.5 ? "" : ""}, and the compression is changed to ${fmtK(b) || b + " times"} the original. Neglect loss.`;
     givens = { v: { value: v, unit: "m/s" }, k_factor: { value: a, unit: "" }, x_factor: { value: b, unit: "" } };
     spec = [P("a", "New launch speed (solve symbolically first)", v * b * Math.sqrt(a), "m/s", "v * x_factor * sqrt(k_factor)", [], "½kΔx² = ½mv²", "v = Δx·√(k/m)", ["E9", "E14"])];
+  } else if (variant === "launcher") {
+    const xc = sf3(rng.uni(3, 10)), h = sf3(rng.uni(0.5, 3)), k = rng.pick([2, 3, 0.5]);
+    text = `A spring launcher compressed ${fmt3(xc)} cm shoots a ball straight up to a height of ${fmt3(h)} m. The launcher is then compressed ${k === 0.5 ? "half as far" : fmtK(k) + " as far"}. Neglect loss.`;
+    givens = { dx: { value: xc, unit: "cm" }, h: { value: h, unit: "m" }, k: { value: k, unit: "" } };
+    spec = [choice("a", "How does the height depend on the compression?", ["h ∝ Δx", "h ∝ Δx²", "h ∝ √Δx", "h doesn't depend on Δx"], "h ∝ Δx²"),
+      P("b", "New height (use proportional reasoning)", h * k * k, "m", "h * k^2", [], "½kΔx² = mgh", "h ∝ Δx²", ["E9", "E14"])];
   } else {
     const H = nice(rng.uni(5000, 20000)), k = rng.pick([2, 3, 0.5]);
     text = `In trial 1, a car moving at speed v brakes to a stop and produces ${J(H)} of heat. In trial 2, the same car brakes to a stop from ${k === 0.5 ? "half that speed" : k + " times that speed"}. Neglect drag.`;
@@ -576,6 +611,16 @@ function genH2(rng, variant) {
       P("d", "Maximum speed", x * Math.sqrt(k / m), "m/s", "(dx/100) * sqrt(k / m)", [], "½kΔx² = ½mv²", "v = Δx·√(k / m)", ["E11", "E14"])];
     spec[1].skills = ["E10"]; spec[3].skills = ["E11"];
     fig = springCartSVG({ long: true });
+  } else if (variant === "incline") {
+    const m = sf3(rng.uni(2, 20)), d = sf3(rng.uni(2, 8)), th = sf3(rng.uni(15, 40)), h = d * Math.sin(th * Math.PI / 180);
+    const f = sf3(rng.uni(0.1, 0.6) * m * G * h / d), Gi = m * G * h, L = f * d, KE = Gi - L;
+    text = `A ${fmt3(m)} kg box starts from rest at the top of a ramp ${fmt3(d)} m long, tilted ${fmt3(th)}° above horizontal. Friction removes energy with an average force of ${fmt3(f)} N along the ramp. Find the box's speed at the bottom.`;
+    givens = { m: { value: m, unit: "kg" }, d: { value: d, unit: "m" }, theta: { value: th, unit: "deg" }, f: { value: f, unit: "N" }, g: { value: G, unit: "m/s^2" } };
+    spec = [GU, P("a", "Height of the top of the ramp", h, "m", "d * sin(theta)", [], "h = d sin θ", "", ["E15"]), P("b", "GPE at the top", Gi, "J", "m * g * {a}", ["a"], "GPE = mgh", "", ["E5"]),
+      P("c", "Energy lost to friction", L, "J", "f * d", [], "L = F·d", "", ["E7"]),
+      P("d", "KE at the bottom", KE, "J", "{b} - {c}", ["b", "c"], "E<sub>i</sub> + W − L = E<sub>f</sub>", "KE<sub>f</sub> = GPE<sub>i</sub> − L", ["E6"]),
+      P("e", "Speed at the bottom", Math.sqrt(2 * KE / m), "m/s", "sqrt(2 * {d} / m)", ["d"], "KE = ½mv²", "v = √(2KE / m)", ["E5"])];
+    fig = rampSVG("", "");
   } else {
     const m = sf3(rng.uni(10, 40)), F = sf3(rng.uni(50, 150)), th = sf3(rng.uni(15, 45)), d = sf3(rng.uni(3, 10));
     const W = F * d * Math.cos(th * Math.PI / 180), f = sf3(rng.uni(10, 0.6 * F * Math.cos(th * Math.PI / 180))), L = f * d, KE = W - L;
@@ -613,16 +658,16 @@ const groups = [
     vlabels: { set1: "Speed, height, thrust & drag", set2: "KE, height, force", set3: "Speed, GPE, force", set4: "KE, thrust & drag, height" } },
   { id: "D1", tier: 2, version: 1, minutes: 9, level: "All", standards: ["CL2", "CL3"], skills: ["E3", "E4", "E5", "E6", "E11"], title: "Complete problems 1", desc: "No Work or Loss: ramp, wrecking ball, spring", def: 1,
     objective: "Solve a complete energy problem with no Work or Loss: identify energies, calculate the knowns, apply conservation, find the unknown.",
-    variants: ["ramp", "wrecking", "springcart"], gen: genD1, lessons: [L("11.8", "Complete Problems 1", "#1–3")],
-    vlabels: { ramp: "Cart down a ramp", wrecking: "Wrecking ball release height", springcart: "Energy stored in a spring" } },
+    variants: ["ramp", "wrecking", "springcart", "coaster"], gen: genD1, lessons: [L("11.8", "Complete Problems 1", "#1–3")],
+    vlabels: { ramp: "Cart down a ramp", wrecking: "Wrecking ball release height", springcart: "Energy stored in a spring", coaster: "Coaster between two hills" } },
   { id: "D2", tier: 2, version: 1, minutes: 11, level: "All", standards: ["CL3", "CL4"], skills: ["E3", "E4", "E6", "E7", "E16"], title: "Complete problems 2–3", desc: "Work and Loss from forces", def: 1,
     objective: "Solve a complete energy problem in which forces add Work or cause Loss, including finding a force or an efficiency.",
     variants: ["cannon", "coastdrag", "finddrag", "thrust", "hike"], gen: genD2, lessons: [L("11.9", "Complete Problems 2", "#1–2"), L("11.10", "Complete Problems 3", "#1–2")],
     vlabels: { cannon: "Cannon barrel", coastdrag: "Coasting with drag", finddrag: "Find the drag", thrust: "Find the thrust", hike: "Hike Calories" } },
   { id: "E1", tier: 1, version: 1, minutes: 7, level: "All", standards: ["CL3"], skills: ["E10"], title: "Hooke's law", desc: "Lengths, stretches and spring constants", def: 0,
     objective: "Apply Hooke's law, finding stretch or compression from spring lengths.",
-    variants: ["hang", "compress"], gen: genE1, lessons: [L("11.11", "Hooke's Law", "#1–2")],
-    vlabels: { hang: "Hanging masses", compress: "Compressed spring" } },
+    variants: ["hang", "compress", "scale", "seat"], gen: genE1, lessons: [L("11.11", "Hooke's Law", "#1–2")],
+    vlabels: { hang: "Hanging masses", compress: "Compressed spring", scale: "Spring scale", seat: "Chair spring" } },
   { id: "E2", tier: 2, version: 1, minutes: 9, level: "All", standards: ["CL2", "CL3"], skills: ["E5", "E6", "E10", "E11", "E12"], title: "Spring energy", desc: "Launches, collisions, slingshots, bungee", def: 0,
     objective: "Use elastic potential energy and conservation of energy to solve spring problems.",
     variants: ["launch", "measured", "ramp", "intospring", "slingshot", "bungee"], gen: genE2, lessons: [L("11.12", "Spring Energy Problems", "#1–3"), L("11.13", "Lab: EPE", "#1")],
@@ -633,16 +678,16 @@ const groups = [
     vlabels: { stairs: "Running up stairs", accel: "Cyclist speeding up", drag: "Constant speed with drag", windmill: "Windmill and bulb" } },
   { id: "G1", tier: 2, version: 1, minutes: 5, level: "All", standards: ["CL3"], skills: ["E9", "E14"], title: "Proportional reasoning", desc: "Scale height, spring or speed", def: 0,
     objective: "Use proportional reasoning to predict how speed or energy changes when one quantity is scaled.",
-    variants: ["height", "spring", "braking"], gen: genG1, lessons: [L("11.16", "Challenge", "#1, #6"), L("11.17", "Multiple Choice Challenge", "#1, #3, #11")],
-    vlabels: { height: "Drop height and speed", spring: "Spring constant and compression", braking: "Braking heat" } },
+    variants: ["height", "spring", "braking", "launcher"], gen: genG1, lessons: [L("11.16", "Challenge", "#1, #6"), L("11.17", "Multiple Choice Challenge", "#1, #3, #11")],
+    vlabels: { height: "Drop height and speed", spring: "Spring constant and compression", braking: "Braking heat", launcher: "Launcher height" } },
   { id: "H1", tier: 3, version: 1, minutes: 13, level: "Honors", standards: ["CL7h"], skills: ["E14", "E15", "E16"], title: "Honors: multistage energy", desc: "Kiss the Egg, rough patch, bungee, puck", def: 0,
     objective: "Solve complex, multistage energy problems symbolically, combining springs, gravity and Loss.",
     variants: ["kissegg", "rough", "bungee", "puck"], gen: genH1, lessons: [L("11.16", "Challenge", "#2, #5")],
     vlabels: { kissegg: "Kiss the Egg", rough: "Spring, rough patch, ramp", bungee: "Bungee lowest point", puck: "Puck with percent losses" } },
   { id: "H2", tier: 3, version: 1, minutes: 9, level: "Honors", standards: ["CL4", "CL7h"], skills: ["E14", "E15", "E18"], title: "Honors: trig and oscillators", desc: "Pendulum, spring oscillator, angled pull", def: 0,
     objective: "Use trigonometry and spring forces in energy problems: pendulum heights, oscillator extremes and work by a force at an angle.",
-    variants: ["pendulum", "oscillator", "angled"], gen: genH2, lessons: [L("11.16", "Challenge", "#3–4")],
-    vlabels: { pendulum: "Pendulum from an angle", oscillator: "Spring oscillator", angled: "Pull at an angle" } },
+    variants: ["pendulum", "oscillator", "angled", "incline"], gen: genH2, lessons: [L("11.16", "Challenge", "#3–4")],
+    vlabels: { pendulum: "Pendulum from an angle", oscillator: "Spring oscillator", angled: "Pull at an angle", incline: "Ramp with friction (height from trig)" } },
 ];
 
 QB.registerUnit({
