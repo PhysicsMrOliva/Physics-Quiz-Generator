@@ -85,7 +85,10 @@ def send_ready():
             code, out = run([str(HERE / "canvas.py"), "return", str(returns)])
             held = [l for l in out.splitlines() if l.startswith("Held ")]
             if code == 3 and held:
-                # a quiz still waiting for every period: log it once, then check again quietly each run
+                # quiz scores are posted; the PDFs wait for the teacher's release. Log it once, then check quietly.
+                posted = [l for l in out.splitlines() if l.startswith("Canvas:") and "posted" in l]
+                for l in posted:
+                    log(f"{name}: {l}")
                 marker = folder / "held.txt"
                 if not marker.exists() or marker.read_text() != "\n".join(held):
                     marker.write_text("\n".join(held))

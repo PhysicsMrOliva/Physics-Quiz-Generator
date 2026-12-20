@@ -264,7 +264,7 @@ A scan batch's `manifest.csv` has `kind` = `scan`. The folder holds one PDF the 
    - The tracker CSVs, with `type` = `quiz`, `period` without the word "Period", and a separate pair of files for each quiz ID if the scan holds more than one quiz.
    - `returns.csv` with the columns `quiz_id,canvas_user_id,attempt,score,out_of,pdf,comment`. `score` is the points earned and `out_of` is that student's total from the key (versions can carry different totals; the Mac scales each to the Canvas points). `attempt` is 1, or 2 for a regrade. `comment` is one sentence of feedback.
    - `report.md`: students graded per period, class average percentage and average score per standard, pages that couldn't be read, unmatched students, and roster students with no quiz in the scan (absent, or a missing page stack).
-6. Write `ready.txt` last, as for other batches. The Mac sends the tracker rows right away. Canvas (each student's scaled score and PDF, and the Standards assignments) waits until every period has taken the quiz, after the last period's due time, or until the teacher releases a quiz that's on hold.
+6. Write `ready.txt` last, as for other batches. The Mac then sends the tracker rows and posts each student's scaled score to the quiz's Canvas assignment right away. The marked-up PDFs and the Standards assignments wait until the teacher releases the quiz (Release a quiz.command); makeups graded after the release go out in full.
 
 ## Report in the chat
 

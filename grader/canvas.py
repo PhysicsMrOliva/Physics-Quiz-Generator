@@ -8,8 +8,8 @@
         [--now] [--period NAME]                     --now: download right away, even before the due time
   python3 grader/canvas.py now                      Grade now: choose an assignment and period, download right away
   python3 grader/canvas.py return RETURNS.csv       post marked-up PDFs as comments and set Complete/Incomplete or quiz scores
-  python3 grader/canvas.py hold QUIZ_ID             keep a quiz's results out of Canvas (for example, makeups to come)
-  python3 grader/canvas.py release QUIZ_ID          send a quiz's results now, even before the last period's due time
+  python3 grader/canvas.py release [QUIZ_ID]        send a paper quiz's marked-up PDFs and standards to Canvas (scores go right away)
+  python3 grader/canvas.py hold [QUIZ_ID]           undo a release that hasn't been sent yet
   python3 grader/canvas.py roster [FILE]            save each student's name, Canvas ID and period (for scanned quizzes)
   python3 grader/canvas.py standards                post current standard scores (most recent quiz) to the Standards group
 
@@ -307,7 +307,7 @@ def cmd_list(s):
         n = sum(1 for k in st["submissions"] if k.startswith(f'{a["assignment_id"]}:'))
         print(f'{qid}: "{a["title"]}" (Canvas id {a["assignment_id"]}), periods {", ".join(a["periods"])}, '
               f'closes {local(a.get("lock_at"), tz)}, {n} submissions seen, {"open" if a.get("open", True) else "finished"}'
-              + (", quiz on hold" if a.get("hold") else ", quiz released" if a.get("released") else ", quiz results wait for the last period" if a.get("type") == "quiz" else ""))
+              + (", PDFs released" if a.get("released") else ", PDFs waiting for release" if a.get("type") == "quiz" else ""))
 
 
 def safe(text):
@@ -531,25 +531,22 @@ def cmd_standards(s):
 
 
 def cmd_return(s, file):
-    """RETURNS.csv columns: quiz_id, canvas_user_id, attempt, complete (yes/no), pdf, comment."""
+    """RETURNS.csv columns: quiz_id, canvas_user_id, attempt, pdf, comment, and complete (worksheets)
+    or score and out_of (paper quizzes).
+    Worksheets: the PDF comment and Complete/Incomplete go together.
+    Paper quizzes: the score goes to Canvas right away; the marked-up PDF waits until the teacher
+    releases the quiz (Release a quiz.command)."""
     st, cv = load_state(), Canvas(s)
     base = Path(file).resolve().parent
     rows = list(csv.DictReader(open(file, newline="", encoding="utf-8-sig")))
     need = {"quiz_id", "canvas_user_id", "pdf"}
     if rows and not (need <= set(rows[0]) and ({"complete"} <= set(rows[0]) or {"score", "out_of"} <= set(rows[0]))):
         sys.exit(f"{file} needs the columns: {', '.join(sorted(need))}, and either complete (worksheets) or score and out_of (quizzes), plus attempt and comment.")
-    done = skipped = 0
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    held = {}
+    done = scored = skipped = 0
+    held = set()
     for r in rows:
         qid = r["quiz_id"].strip()
         a = st["assignments"].get(qid) or sys.exit(f"{qid} isn't an assignment this script created.")
-        # Quiz results wait until every period has taken the quiz (after the last period's due time),
-        # or longer if the teacher put the quiz on hold. The tracker gets them right away.
-        if a.get("type") == "quiz" and not a.get("released") and (a.get("hold") or now < a.get("lock_at", "")):
-            held[qid] = "on hold (release it with: python3 grader/canvas.py release " + qid + ")" if a.get("hold") \
-                else "until " + local(a.get("lock_at"), s.get("timezone", "America/Los_Angeles")) + ", after every period has taken it"
-            continue
         aid, course, uid = a["assignment_id"], a["course_id"], int(r["canvas_user_id"])
         key = f"{aid}:{uid}"
         rec = st["submissions"].get(key, {})
@@ -560,17 +557,27 @@ def cmd_return(s, file):
         pdf = Path(r["pdf"]) if Path(r["pdf"]).is_absolute() else base / r["pdf"]
         if not pdf.exists():
             sys.exit(f"Can't find the marked-up PDF {pdf} (for Canvas user {uid}).")
-        fid = cv.upload_comment_file(course, aid, uid, pdf)
         if a.get("type") == "quiz":
             # every student's percentage, scaled to the quiz's Canvas points (versions can carry different totals)
             earned, out_of = float(r["score"]), float(r["out_of"])
             if out_of <= 0 or earned < 0 or earned > out_of:
                 sys.exit(f"Score {earned}/{out_of} for Canvas user {uid} doesn't make sense; nothing more was sent.")
-            grade, complete = round(earned / out_of * a["points"], 1), None
-            form = {"comment[file_ids][]": [fid], "submission[posted_grade]": f"{grade:g}"}
+            grade = f"{round(earned / out_of * a['points'], 1):g}"
+            if rec.get("score_attempt") != attempt:
+                cv.send("PUT", f"/courses/{course}/assignments/{aid}/submissions/{uid}", form={"submission[posted_grade]": grade})
+                rec = {**rec, "score_attempt": attempt, "score_posted_at": datetime.now().isoformat(timespec="seconds")}
+                st["submissions"][key] = rec
+                save_state(st)
+                scored += 1
+            if not a.get("released"):
+                held.add(qid)  # the PDF waits for the teacher's release
+                continue
+            form = {"submission[posted_grade]": grade}
+            complete = None
         else:
             complete = r["complete"].strip().lower() in ("yes", "y", "true", "1", "complete")
-            form = {"comment[file_ids][]": [fid], "submission[posted_grade]": "complete" if complete else "incomplete"}
+            form = {"submission[posted_grade]": "complete" if complete else "incomplete"}
+        form["comment[file_ids][]"] = [cv.upload_comment_file(course, aid, uid, pdf)]
         if r.get("comment", "").strip():
             form["comment[text_comment]"] = r["comment"].strip()
         if attempt and a.get("type") != "quiz":  # paper quizzes have no Canvas submission attempt
@@ -581,12 +588,16 @@ def cmd_return(s, file):
                                   "complete": complete}
         save_state(st)
         done += 1
-    print(f"Returned {done} to Canvas" + (f"; {skipped} were already returned." if skipped else "."))
+    parts = []
+    if scored:
+        parts.append(f"posted {scored} quiz score(s)")
+    if done or not (scored or held):
+        parts.append(f"returned {done} PDF(s)" + (f" ({skipped} already returned)" if skipped else ""))
+    print("Canvas: " + "; ".join(parts) + ".")
     if held:
-        for qid, why in held.items():
-            print(f"Held {qid}: {why}")
-        sys.exit(3)  # tells the Mac job to try again later
-
+        for qid in sorted(held):
+            print(f"Held {qid}: marked-up PDFs and standards wait until you release it (Release a quiz.command)")
+        sys.exit(3)  # tells the Mac job to check again later
 
 def main(argv):
     if not argv or argv[0] in ("-h", "--help", "help"):
@@ -619,17 +630,17 @@ def main(argv):
                 sys.exit("No paper quizzes yet.")
             tz = load_settings().get("timezone", "America/Los_Angeles")
             for n, (q, a) in enumerate(quizzes, 1):
-                state = "on hold" if a.get("hold") else "released" if a.get("released") else f"waits until {local(a.get('lock_at'), tz)}"
+                state = "released" if a.get("released") else "PDFs waiting for release"
                 print(f"  {n}. {a['title']} ({q}): {state}")
             pick = input(f"\nWhich quiz to {cmd}? Type its number (or press Return to cancel): ").strip()
             if not pick.isdigit() or not 1 <= int(pick) <= len(quizzes):
                 sys.exit("Cancelled.")
             argv = [cmd, quizzes[int(pick) - 1][0]]
         a = st["assignments"].get(argv[1]) or sys.exit(f"{argv[1]} isn't an assignment this script created.")
-        a["hold"], a["released"] = (True, False) if cmd == "hold" else (False, True)
+        a["released"] = cmd == "release"
         save_state(st)
-        print(f"{argv[1]}: " + ("on hold. Nothing goes to Canvas until you release it." if cmd == "hold"
-              else "released. Scores and PDFs go to Canvas on the Mac's next check (within 15 minutes)."))
+        print(f"{argv[1]}: " + ("held again. Its marked-up PDFs and standards wait until you release it." if cmd == "hold"
+              else "released. Its marked-up PDFs and standards go to Canvas on the Mac's next check (within 15 minutes)."))
     elif cmd == "roster":
         cmd_roster(load_settings(), argv[1] if len(argv) > 1 else None)
     elif cmd == "standards":
