@@ -1,7 +1,9 @@
 #!/bin/bash
-# Double-click in Finder: pick an assignment and period, and download that work right away
-# (even before the due time). Then start grading in Claude.
+# Double-click in Finder: takes in any scanned quizzes saved in the scans folder, then lets you pick a
+# worksheet assignment and period to download right away (even before the due time). Then start grading in Claude.
 cd "$(dirname "$0")"
+/usr/bin/python3 grader/hourly.py --scans
+echo
 /usr/bin/python3 grader/canvas.py now
 echo
 echo "Next: in the Claude app, open Scheduled > Physics worksheet grading and run it now"

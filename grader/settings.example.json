@@ -20,5 +20,8 @@
   },
   "canvas_assignment_group": "Homework/Classwork",
   "canvas_points": 5,
+  "canvas_quiz_group": "PASTE the name of your quizzes assignment group",
+  "canvas_quiz_points": 20,
+  "canvas_standards_group": "Standards",
   "timezone": "America/Los_Angeles"
 }

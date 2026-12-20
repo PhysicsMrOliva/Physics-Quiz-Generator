@@ -7,7 +7,11 @@
   python3 grader/canvas.py download [QUIZ_ID]       download work for periods whose due time has passed
         [--now] [--period NAME]                     --now: download right away, even before the due time
   python3 grader/canvas.py now                      Grade now: choose an assignment and period, download right away
-  python3 grader/canvas.py return RETURNS.csv       post marked-up PDFs as comments and set Complete/Incomplete
+  python3 grader/canvas.py return RETURNS.csv       post marked-up PDFs as comments and set Complete/Incomplete or quiz scores
+  python3 grader/canvas.py hold QUIZ_ID             keep a quiz's results out of Canvas (for example, makeups to come)
+  python3 grader/canvas.py release QUIZ_ID          send a quiz's results now, even before the last period's due time
+  python3 grader/canvas.py roster [FILE]            save each student's name, Canvas ID and period (for scanned quizzes)
+  python3 grader/canvas.py standards                post current standard scores (most recent quiz) to the Standards group
 
 Reads canvas_url, canvas_token, canvas_course_id and canvas_sections from settings.json (never commit it).
 Keeps its own record in canvas_state.json next to this script (also git-ignored).
@@ -241,18 +245,33 @@ def cmd_create(s, file):
         "<p>Upload your completed worksheet as one PDF (or photos of every page, in order). "
         "Make sure the QR code in the corner of each page is in the picture.</p>"
         "<p>You'll get your marked-up worksheet back as a comment on your submission.</p>")
-    payload = {"assignment": {
-        "name": title,
-        "description": desc + f'<p style="color:#888;font-size:small">Worksheet set {qid}</p>',
-        "submission_types": ["online_upload"],
-        "allowed_extensions": spec.get("allowed_extensions", ["pdf", "jpg", "jpeg", "png", "heic"]),
-        "grading_type": "pass_fail",
-        "points_possible": spec.get("points", s.get("canvas_points", 5)),
-        "only_visible_to_overrides": True,
-        "assignment_overrides": overrides,
-        "published": bool(spec.get("publish", False)),
-    }}
-    group = spec.get("assignment_group") or s.get("canvas_assignment_group")
+    is_quiz = spec.get("type") == "quiz"
+    if is_quiz:
+        # a paper quiz: nothing to upload; graded by points (scaled to the Canvas total)
+        desc = spec.get("instructions") or "<p>Paper quiz, taken in class. Your marked-up quiz will appear as a comment here.</p>"
+        payload = {"assignment": {
+            "name": title,
+            "description": desc + f'<p style="color:#888;font-size:small">Quiz {qid}</p>',
+            "submission_types": ["on_paper"],
+            "grading_type": "points",
+            "points_possible": spec.get("points", s.get("canvas_quiz_points", 20)),
+            "only_visible_to_overrides": True,
+            "assignment_overrides": overrides,
+            "published": bool(spec.get("publish", False)),
+        }}
+    else:
+        payload = {"assignment": {
+            "name": title,
+            "description": desc + f'<p style="color:#888;font-size:small">Worksheet set {qid}</p>',
+            "submission_types": ["online_upload"],
+            "allowed_extensions": spec.get("allowed_extensions", ["pdf", "jpg", "jpeg", "png", "heic"]),
+            "grading_type": "pass_fail",
+            "points_possible": spec.get("points", s.get("canvas_points", 5)),
+            "only_visible_to_overrides": True,
+            "assignment_overrides": overrides,
+            "published": bool(spec.get("publish", False)),
+        }}
+    group = spec.get("assignment_group") or (s.get("canvas_quiz_group") if is_quiz else None) or s.get("canvas_assignment_group")
     if group:
         groups = cv.get(f'/courses/{s["canvas_course_id"]}/assignment_groups', {"per_page": 100})
         match = [g for g in groups if g["name"].strip().lower() == group.strip().lower()]
@@ -263,7 +282,8 @@ def cmd_create(s, file):
     st["assignments"][qid] = {"assignment_id": a["id"], "course_id": s["canvas_course_id"], "title": title,
                               "periods": ({} if test_id else {n: sections[n] for n in periods}),
                               **({"test_student_id": test_id} if test_id else {}), "created": datetime.now().isoformat(timespec="seconds"),
-                              "lock_at": max((o.get("lock_at") or o["due_at"]) for o in overrides), "open": True}
+                              "lock_at": max((o.get("lock_at") or o["due_at"]) for o in overrides), "open": not is_quiz,
+                              **({"type": "quiz", "points": payload["assignment"]["points_possible"]} if is_quiz else {})}
     save_state(st)
     print(f'Created "{title}" ({qid}) in Canvas — {"published" if payload["assignment"]["published"] else "NOT published yet"}.')
     for name, o in summary:
@@ -286,7 +306,8 @@ def cmd_list(s):
     for qid, a in st["assignments"].items():
         n = sum(1 for k in st["submissions"] if k.startswith(f'{a["assignment_id"]}:'))
         print(f'{qid}: "{a["title"]}" (Canvas id {a["assignment_id"]}), periods {", ".join(a["periods"])}, '
-              f'closes {local(a.get("lock_at"), tz)}, {n} submissions seen, {"open" if a.get("open", True) else "finished"}')
+              f'closes {local(a.get("lock_at"), tz)}, {n} submissions seen, {"open" if a.get("open", True) else "finished"}'
+              + (", quiz on hold" if a.get("hold") else ", quiz released" if a.get("released") else ", quiz results wait for the last period" if a.get("type") == "quiz" else ""))
 
 
 def safe(text):
@@ -419,18 +440,116 @@ def cmd_now(s):
     cmd_download(s, qid, now_mode=True, period=period)
 
 
+def cmd_roster(s, dest=None):
+    """Write each student's name, Canvas ID and period, so scanned quizzes can be matched to Canvas students."""
+    cv = Canvas(s)
+    dest = Path(dest) if dest else HERE.parent / "rosters" / "canvas-roster.csv"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for name, sec in s["canvas_sections"].items():
+        for e in cv.get(f"/sections/{sec}/enrollments", {"type[]": "StudentEnrollment", "include[]": "user", "per_page": 100}):
+            u = e.get("user") or {}
+            rows.append({"student_name": u.get("name", ""), "sortable_name": u.get("sortable_name", ""),
+                         "canvas_user_id": e["user_id"], "period": name})
+    with open(dest, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["student_name", "sortable_name", "canvas_user_id", "period"])
+        w.writeheader()
+        w.writerows(rows)
+    print(f"Roster: {len(rows)} students in {len(s['canvas_sections'])} period(s).")
+    return dest
+
+
+def standards_text():
+    p = HERE.parent / "standards" / "standards.csv"
+    out = {}
+    if p.exists():
+        for r in csv.DictReader(open(p, newline="", encoding="utf-8")):
+            out[r["code"]] = r["standard"]
+    return out
+
+
+def cmd_standards(s):
+    """Post each student's current score on each standard to one Canvas assignment per standard (Standards group).
+    Current = the most recent quiz (assessment) score, from the batches this Mac has already sent to the tracker.
+    These assignments are set to not count toward the final grade."""
+    st, cv = load_state(), Canvas(s)
+    course = s["canvas_course_id"]
+    latest = {}  # (canvas_user_id, standard) -> (order key, score)
+    for f in sorted(SUBMISSIONS.glob("*/*/*tracker entries.csv")):
+        if not (f.parent / "sent.txt").exists():
+            continue
+        for r in csv.DictReader(open(f, newline="", encoding="utf-8-sig")):
+            if r.get("type", "").strip().lower() == "practice" or r.get("status", "").strip().lower() not in ("scored", "correction"):
+                continue
+            try:
+                uid, score = int(r["canvas_user_id"]), float(r["score"])
+            except (ValueError, KeyError):
+                continue
+            order = (r.get("assignment_date", ""), r.get("graded_on", ""), str(f.parent))
+            k = (uid, r["standard"].strip())
+            if k not in latest or order >= latest[k][0]:
+                latest[k] = (order, score)
+    if not latest:
+        print("Standards: no quiz scores yet.")
+        return
+    st.setdefault("standards", {})
+    posted = st.setdefault("standards_posted", {})
+    text = standards_text()
+    group_id = None
+    gname = s.get("canvas_standards_group", "Standards")
+    changed_total = 0
+    for code in sorted({k[1] for k in latest}):
+        if code not in st["standards"]:
+            if group_id is None:
+                groups = cv.get(f"/courses/{course}/assignment_groups", {"per_page": 100})
+                match = [g for g in groups if g["name"].strip().lower() == gname.lower()]
+                if not match:
+                    sys.exit(f'No assignment group named "{gname}" in this course. Groups: ' + ", ".join(g["name"] for g in groups))
+                group_id = match[0]["id"]
+            name = f"{code}: {text.get(code, '')}".strip().rstrip(":")
+            a = cv.send("POST", f"/courses/{course}/assignments", {"assignment": {
+                "name": name[:250], "submission_types": ["none"], "grading_type": "points", "points_possible": 10,
+                "assignment_group_id": group_id, "omit_from_final_grade": True, "published": True,
+                "description": f"<p>Your current score on standard {code}, from your most recent quiz on it "
+                               f"(10 good, 8 developing, 6 beginning, 5 not yet). This doesn't count toward your grade.</p>"}})
+            st["standards"][code] = a["id"]
+            save_state(st)
+            print(f"Standards: created the Canvas assignment for {code}.")
+        aid = st["standards"][code]
+        grades = {}
+        for (uid, c), (_, score) in latest.items():
+            if c == code and posted.get(f"{code}:{uid}") != score:
+                grades[f"grade_data[{uid}][posted_grade]"] = f"{score:g}"
+        if grades:
+            cv.send("POST", f"/courses/{course}/assignments/{aid}/submissions/update_grades", form=grades)
+            for kname in grades:
+                uid = kname.split("[")[1].rstrip("]")
+                posted[f"{code}:{uid}"] = float(grades[kname])
+            save_state(st)
+            changed_total += len(grades)
+    print(f"Standards: updated {changed_total} score(s) in Canvas." if changed_total else "Standards: Canvas is up to date.")
+
+
 def cmd_return(s, file):
     """RETURNS.csv columns: quiz_id, canvas_user_id, attempt, complete (yes/no), pdf, comment."""
     st, cv = load_state(), Canvas(s)
     base = Path(file).resolve().parent
     rows = list(csv.DictReader(open(file, newline="", encoding="utf-8-sig")))
-    need = {"quiz_id", "canvas_user_id", "complete", "pdf"}
-    if rows and not need <= set(rows[0]):
-        sys.exit(f"{file} needs the columns: {', '.join(sorted(need))} (plus attempt and comment).")
+    need = {"quiz_id", "canvas_user_id", "pdf"}
+    if rows and not (need <= set(rows[0]) and ({"complete"} <= set(rows[0]) or {"score", "out_of"} <= set(rows[0]))):
+        sys.exit(f"{file} needs the columns: {', '.join(sorted(need))}, and either complete (worksheets) or score and out_of (quizzes), plus attempt and comment.")
     done = skipped = 0
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    held = {}
     for r in rows:
         qid = r["quiz_id"].strip()
         a = st["assignments"].get(qid) or sys.exit(f"{qid} isn't an assignment this script created.")
+        # Quiz results wait until every period has taken the quiz (after the last period's due time),
+        # or longer if the teacher put the quiz on hold. The tracker gets them right away.
+        if a.get("type") == "quiz" and not a.get("released") and (a.get("hold") or now < a.get("lock_at", "")):
+            held[qid] = "on hold (release it with: python3 grader/canvas.py release " + qid + ")" if a.get("hold") \
+                else "until " + local(a.get("lock_at"), s.get("timezone", "America/Los_Angeles")) + ", after every period has taken it"
+            continue
         aid, course, uid = a["assignment_id"], a["course_id"], int(r["canvas_user_id"])
         key = f"{aid}:{uid}"
         rec = st["submissions"].get(key, {})
@@ -442,11 +561,19 @@ def cmd_return(s, file):
         if not pdf.exists():
             sys.exit(f"Can't find the marked-up PDF {pdf} (for Canvas user {uid}).")
         fid = cv.upload_comment_file(course, aid, uid, pdf)
-        complete = r["complete"].strip().lower() in ("yes", "y", "true", "1", "complete")
-        form = {"comment[file_ids][]": [fid], "submission[posted_grade]": "complete" if complete else "incomplete"}
+        if a.get("type") == "quiz":
+            # every student's percentage, scaled to the quiz's Canvas points (versions can carry different totals)
+            earned, out_of = float(r["score"]), float(r["out_of"])
+            if out_of <= 0 or earned < 0 or earned > out_of:
+                sys.exit(f"Score {earned}/{out_of} for Canvas user {uid} doesn't make sense; nothing more was sent.")
+            grade, complete = round(earned / out_of * a["points"], 1), None
+            form = {"comment[file_ids][]": [fid], "submission[posted_grade]": f"{grade:g}"}
+        else:
+            complete = r["complete"].strip().lower() in ("yes", "y", "true", "1", "complete")
+            form = {"comment[file_ids][]": [fid], "submission[posted_grade]": "complete" if complete else "incomplete"}
         if r.get("comment", "").strip():
             form["comment[text_comment]"] = r["comment"].strip()
-        if attempt:
+        if attempt and a.get("type") != "quiz":  # paper quizzes have no Canvas submission attempt
             form["comment[attempt]"] = attempt
         cv.send("PUT", f"/courses/{course}/assignments/{aid}/submissions/{uid}", form=form)
         st["submissions"][key] = {**rec, "returned_attempt": attempt,
@@ -454,7 +581,11 @@ def cmd_return(s, file):
                                   "complete": complete}
         save_state(st)
         done += 1
-    print(f"Returned {done} worksheet(s) to Canvas" + (f"; {skipped} were already returned." if skipped else "."))
+    print(f"Returned {done} to Canvas" + (f"; {skipped} were already returned." if skipped else "."))
+    if held:
+        for qid, why in held.items():
+            print(f"Held {qid}: {why}")
+        sys.exit(3)  # tells the Mac job to try again later
 
 
 def main(argv):
@@ -480,6 +611,29 @@ def main(argv):
         cmd_download(load_settings(), args[0] if args else None, now_mode, period)
     elif cmd == "now":
         cmd_now(load_settings())
+    elif cmd in ("hold", "release") and len(argv) in (1, 2):
+        st = load_state()
+        if len(argv) == 1:  # double-click shortcut: choose from the quizzes
+            quizzes = [(q, a) for q, a in st["assignments"].items() if a.get("type") == "quiz"]
+            if not quizzes:
+                sys.exit("No paper quizzes yet.")
+            tz = load_settings().get("timezone", "America/Los_Angeles")
+            for n, (q, a) in enumerate(quizzes, 1):
+                state = "on hold" if a.get("hold") else "released" if a.get("released") else f"waits until {local(a.get('lock_at'), tz)}"
+                print(f"  {n}. {a['title']} ({q}): {state}")
+            pick = input(f"\nWhich quiz to {cmd}? Type its number (or press Return to cancel): ").strip()
+            if not pick.isdigit() or not 1 <= int(pick) <= len(quizzes):
+                sys.exit("Cancelled.")
+            argv = [cmd, quizzes[int(pick) - 1][0]]
+        a = st["assignments"].get(argv[1]) or sys.exit(f"{argv[1]} isn't an assignment this script created.")
+        a["hold"], a["released"] = (True, False) if cmd == "hold" else (False, True)
+        save_state(st)
+        print(f"{argv[1]}: " + ("on hold. Nothing goes to Canvas until you release it." if cmd == "hold"
+              else "released. Scores and PDFs go to Canvas on the Mac's next check (within 15 minutes)."))
+    elif cmd == "roster":
+        cmd_roster(load_settings(), argv[1] if len(argv) > 1 else None)
+    elif cmd == "standards":
+        cmd_standards(load_settings())
     elif cmd == "return" and len(argv) == 2:
         cmd_return(load_settings(), argv[1])
     else:

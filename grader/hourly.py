@@ -3,13 +3,16 @@
 
 1. Send finished batches: for each submissions/<quiz_id>/<batch>/ folder with ready.txt and no sent.txt,
    send its tracker CSVs to the tracker, return the PDFs to Canvas, then write sent.txt.
-2. Download new submissions for periods whose due time has passed (canvas.py download).
+2. Update the Standards assignments in Canvas (most recent quiz score per standard).
+3. Take in scanned quizzes: each PDF saved in the scans/ folder becomes a batch in submissions/SCAN/,
+   with a copy of the Canvas roster so pages can be matched to students.
+4. Download new submissions for periods whose due time has passed (canvas.py download).
    Before the due time, work is downloaded only with Grade now.command.
 
 Claude grades the downloaded folders in between (a scheduled task) and writes ready.txt when done.
 Everything is logged to grader/hourly.log. Tokens never leave this Mac.
 """
-import subprocess, sys
+import csv, shutil, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
@@ -29,6 +32,37 @@ def run(args):
     return r.returncode, out
 
 
+def take_scans():
+    """Move each finished scan in scans/ into its own batch folder for grading."""
+    inbox = ROOT / "scans"
+    inbox.mkdir(exist_ok=True)
+    found = 0
+    for f in sorted(inbox.iterdir()):
+        if f.suffix.lower() != ".pdf" or f.name.startswith("."):
+            continue
+        if time.time() - f.stat().st_mtime < 60:  # still being saved or copied; take it next run
+            continue
+        stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
+        folder, n = ROOT / "submissions" / "SCAN" / stamp, 2
+        while folder.exists():
+            folder, n = ROOT / "submissions" / "SCAN" / f"{stamp}_{n}", n + 1
+        folder.mkdir(parents=True)
+        code, out = run([str(HERE / "canvas.py"), "roster", str(folder / "roster.csv")])
+        if code:
+            log(f"scan {f.name}: couldn't get the Canvas roster ({out.splitlines()[-1] if out else ''}); will retry")
+            folder.rmdir()
+            continue
+        dest = folder / f.name
+        shutil.move(str(f), dest)
+        with open(folder / "manifest.csv", "w", newline="", encoding="utf-8") as m:
+            w = csv.writer(m)
+            w.writerow(["kind", "file", "received"])
+            w.writerow(["scan", dest.name, datetime.now().isoformat(timespec="minutes")])
+        log(f"scan {f.name}: ready for grading in {folder.relative_to(ROOT)}")
+        found += 1
+    return found
+
+
 def send_ready():
     base = ROOT / "submissions"
     if not base.exists():
@@ -39,15 +73,25 @@ def send_ready():
             continue
         name = folder.relative_to(ROOT)
         entries = sorted(folder.glob("*tracker entries.csv")) + sorted(folder.glob("*skill entries.csv"))
-        if entries:
+        if entries and not (folder / "tracker-sent.txt").exists():
             code, out = run([str(HERE / "send_to_tracker.py"), *map(str, entries)])
             log(f"{name}: tracker: {out.splitlines()[-1] if out else ''}")
             if code:
                 log(f"{name}: stopped; will retry next hour")
                 continue
+            (folder / "tracker-sent.txt").write_text(f"sent {datetime.now():%Y-%m-%d %H:%M}\n")
         returns = folder / "returns.csv"
         if returns.exists():
             code, out = run([str(HERE / "canvas.py"), "return", str(returns)])
+            held = [l for l in out.splitlines() if l.startswith("Held ")]
+            if code == 3 and held:
+                # a quiz still waiting for every period: log it once, then check again quietly each run
+                marker = folder / "held.txt"
+                if not marker.exists() or marker.read_text() != "\n".join(held):
+                    marker.write_text("\n".join(held))
+                    for l in held:
+                        log(f"{name}: canvas: {l}")
+                continue
             log(f"{name}: canvas: {out.splitlines()[-1] if out else ''}")
             if code:
                 log(f"{name}: stopped; will retry next hour")
@@ -56,8 +100,18 @@ def send_ready():
 
 
 def main():
+    scans_only = "--scans" in sys.argv
     try:
+        if scans_only:
+            n = take_scans()
+            print(f"{n} scan(s) ready for grading." if n else "No new scans in the scans folder.")
+            return
         send_ready()
+        code, out = run([str(HERE / "canvas.py"), "standards"])
+        if out and "up to date" not in out and "no quiz scores" not in out:
+            for line in out.splitlines():
+                log("standards: " + line)
+        take_scans()
         code, out = run([str(HERE / "canvas.py"), "download"])
         for line in out.splitlines():
             log("download: " + line)

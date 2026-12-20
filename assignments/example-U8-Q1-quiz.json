@@ -1,0 +1,15 @@
+{
+  "quiz_id": "U8-Q1",
+  "title": "Unit 8 Quiz 1: Energy Accounting",
+  "type": "quiz",
+  "points": 20,
+  "periods": {
+    "1st Period": {
+      "due": "2027-01-20 9:00 AM"
+    },
+    "7th Period": {
+      "due": "2027-01-20 2:00 PM"
+    }
+  },
+  "publish": false
+}

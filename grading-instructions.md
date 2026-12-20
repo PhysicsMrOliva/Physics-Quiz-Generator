@@ -251,6 +251,21 @@ Differences from the normal deliverables:
 - Write the chat report to `report.md` in the folder too, so the teacher can read it later.
 - Last of all, once every file above is complete and checked, write an empty file named `ready.txt` in the folder. The Mac sends a folder only when `ready.txt` is there, so never write it early. Don't grade a folder that already has `ready.txt` or `sent.txt`.
 
+## Scanned paper quizzes (a folder in `submissions/SCAN/`)
+
+A scan batch's `manifest.csv` has `kind` = `scan`. The folder holds one PDF the teacher scanned on the copier (a whole stack, in any order, possibly several periods or quizzes) and `roster.csv` (student_name, sortable_name, canvas_user_id, period) from Canvas.
+
+1. **Sort the pages.** Render every page (about 200 dpi) and read its QR code: `PQ1|<seed>|<code>|<page>/<pages>`, or `PQ1|<seed>|<code>|blank` for a blank back. If the workspace on the Mac lacks the tools, copy the PDF to the cloud workspace and use pdftoppm and OpenCV's QR detector there; try each page rotated 0/90/180/270°. A page whose code won't read: use the printed footer ("Quiz code XXXXX", "Page n of m") and the name in the header. Ignore blank backs.
+2. **Find each student's key.** Match the code to `students[].code` in the keys in `keys/`. The key gives the quiz ID, the student's questions and answers. Put each student's pages in page order. A student with a page missing is graded on the pages present, and the report says which page is missing.
+3. **Match to Canvas.** Find the student's name from the key in `roster.csv` to get `canvas_user_id` and `period`. Allow small differences (a nickname, a missing middle name), but never guess between two possible students: list an unmatched student in the report and give them no `returns.csv` row.
+4. **Score.** These keys have `quiz.scoring` = `both`. Score points exactly as in a points quiz: they make the grade. Also score each question's standards on the 5/6/8/10 scale (assessment rules: a blank question scores 5 for its standards and 0 points; SM8 applies to calculated answers).
+5. **Write**, all into the batch folder:
+   - One feedback PDF per student: a cover page with points earned out of the student's total and each standard's score, then their pages marked up.
+   - The tracker CSVs, with `type` = `quiz`, `period` without the word "Period", and a separate pair of files for each quiz ID if the scan holds more than one quiz.
+   - `returns.csv` with the columns `quiz_id,canvas_user_id,attempt,score,out_of,pdf,comment`. `score` is the points earned and `out_of` is that student's total from the key (versions can carry different totals; the Mac scales each to the Canvas points). `attempt` is 1, or 2 for a regrade. `comment` is one sentence of feedback.
+   - `report.md`: students graded per period, class average percentage and average score per standard, pages that couldn't be read, unmatched students, and roster students with no quiz in the scan (absent, or a missing page stack).
+6. Write `ready.txt` last, as for other batches. The Mac sends the tracker rows right away. Canvas (each student's scaled score and PDF, and the Standards assignments) waits until every period has taken the quiz, after the last period's due time, or until the teacher releases a quiz that's on hold.
+
 ## Report in the chat
 
 After sending the files, give the teacher a short report:
