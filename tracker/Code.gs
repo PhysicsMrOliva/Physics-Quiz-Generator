@@ -18,6 +18,7 @@
  */
 
 var VERSION = "1.0";
+var PRACTICE_TAB = "Practice entries", PRACTICE_SKILL_TAB = "Practice skill entries";
 var ENTRY_COLS = ["entry_id","graded_on","assignment_date","teacher","course","period","assignment_id","assignment_title","type","student_name","canvas_user_id","code","seat","standard","score","level","questions_scored","questions_skipped","evidence","status","note"];
 var SKILL_COLS = ["entry_id","graded_on","assignment_date","teacher","course","period","assignment_id","assignment_title","type","student_name","canvas_user_id","code","seat","skill","standard","score","level","questions_scored","questions_skipped","evidence","status","note"];
 var STUDENT_COLS = ["student_name","teacher","period","course","canvas_user_id"];
@@ -129,9 +130,29 @@ function doPost(e) {
   try {
     var result = { ok: true, teacher: teacher.name, entries: null, skill_entries: null };
     if (!body.entries && !body.skill_entries) return json_({ ok: false, error: "Nothing to add: send entries and/or skill_entries." });
-    if (body.entries) result.entries = appendRows_("Entries", ENTRY_COLS, body.entries, teacher, true);
+    // Practice goes to its own tabs, so Entries (and the teacher views) hold quizzes and other assessments only.
+    var isPractice = function (r) { return r && String(r.type || "").trim().toLowerCase() === "practice"; };
+    var split = function (rows) { rows = rows || []; return [rows.filter(function (r) { return !isPractice(r); }), rows.filter(isPractice)]; };
+    var ent = split(body.entries), sk = split(body.skill_entries);
+    if (body.entries) {
+      result.entries = { added: 0, replaced: 0, duplicates_skipped: 0, students_added: 0, errors: [] };
+      [["Entries", ent[0]], [PRACTICE_TAB, ent[1]]].forEach(function (p) {
+        if (!p[1].length || result.entries.errors.length) return;
+        var r = appendRows_(p[0], ENTRY_COLS, p[1], teacher, true);
+        ["added", "replaced", "duplicates_skipped", "students_added"].forEach(function (k) { result.entries[k] += r[k] || 0; });
+        result.entries.errors = result.entries.errors.concat(r.errors);
+      });
+    }
     if (result.entries && result.entries.errors.length) { result.ok = false; result.error = "Entries were rejected, so nothing was added. See entries.errors."; return json_(result); }
-    if (body.skill_entries) result.skill_entries = appendRows_("Skill entries", SKILL_COLS, body.skill_entries, teacher, false);
+    if (body.skill_entries) {
+      result.skill_entries = { added: 0, replaced: 0, duplicates_skipped: 0, errors: [] };
+      [["Skill entries", sk[0]], [PRACTICE_SKILL_TAB, sk[1]]].forEach(function (p) {
+        if (!p[1].length || result.skill_entries.errors.length) return;
+        var r = appendRows_(p[0], SKILL_COLS, p[1], teacher, false);
+        ["added", "replaced", "duplicates_skipped"].forEach(function (k) { result.skill_entries[k] += r[k] || 0; });
+        result.skill_entries.errors = result.skill_entries.errors.concat(r.errors);
+      });
+    }
     if (result.skill_entries && result.skill_entries.errors.length) { result.ok = false; result.error = "Skill entries were rejected (standard entries were added). See skill_entries.errors."; }
     return json_(result);
   } catch (err) {
@@ -148,6 +169,11 @@ function appendRows_(tabName, cols, rows, teacher, addStudents) {
   if (!Array.isArray(rows)) throw new Error(tabName + " must be a list of rows.");
   if (rows.length > MAX_ROWS_PER_REQUEST) throw new Error("Too many rows in one request (max " + MAX_ROWS_PER_REQUEST + ").");
   var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(tabName);
+  if (!sh && (tabName === PRACTICE_TAB || tabName === PRACTICE_SKILL_TAB)) {
+    sh = ss.insertSheet(tabName);  // made the first time practice arrives
+    sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
   if (!sh) throw new Error("Tab '" + tabName + "' is missing.");
   var head = sh.getRange(1, 1, 1, cols.length).getValues()[0];
   for (var c = 0; c < cols.length; c++) if (String(head[c]).trim() !== cols[c]) throw new Error("Tab '" + tabName + "' column " + (c + 1) + " should be '" + cols[c] + "'.");
