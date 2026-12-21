@@ -8,13 +8,14 @@ E6,CL3,Write the energy equation Ei + W − L = Ef from an LOL diagram and solve
 E7,CL4,"Calculate work and loss with W = F·Δx for forces along the direction of motion, deciding whether a force adds or removes energy",All,8. Energy
 E8,SM2,Show that energy units are equivalent (J = N·m = kg·m²/s²) and check answers with units,All,8. Energy
 E9,CL3,"Use proportional reasoning to predict how one quantity changes when another does (e.g., v ∝ √h)",All,8. Energy
-E10,CL3,Apply Hooke's law (Fel = kΔx) and find a spring constant from the slope of a force vs. stretch graph,All,8. Energy
-E11,CL3,"Calculate elastic potential energy with EPE = ½kΔx², including as the area under a force vs. stretch graph",All,8. Energy
+E10,CL3,"Apply Hooke's law (Fel = kΔx) to find a spring force, stretch or spring constant",All,8. Energy
+E11,CL3,Calculate elastic potential energy with EPE = ½kΔx²,All,8. Energy
 E12,CL3,Solve spring launch problems (EPE → KE) and use measured results to find energy lost,All,8. Energy
 E13,CL4,Calculate power with P = W/t and P = F·v,All,8. Energy
 E14,CL3,Solve an energy problem symbolically before substituting numbers,All,8. Energy
 E15,CL7h,"Solve complex, multistage energy problems (e.g., bungee with spring and rope, springs with friction or inclines, location of maximum speed)",Honors,8. Energy
 E16,CL4,"Use efficiency and percent loss to find useful energy output or energy input (e.g., food Calories, multi-step energy transfers)",All,8. Energy
-E17,CL4,"Reason from graphs of energy: work as the signed area under a force vs. position graph, and KE or mechanical energy vs. position",All,8. Energy
+E17,SM9,Find work or elastic energy as the (signed) area under a force vs. position or stretch graph,All,8. Energy
 E18,CL4,Calculate work done by a force at an angle with W = F·Δx·cosθ,Honors,8. Energy
+E19,SM9,"Find a physical quantity from the slope of a graph (e.g., a spring constant from a force vs. stretch graph)",All,8. Energy
 M1,SM8,"Calculate a value correctly from an equation, with 3 significant figures and correct units",All,All units

@@ -74,12 +74,12 @@ QB.setCourse({
     {
       format: "physics-quiz-blueprint/1", name: "Unit 8 quiz 4: springs", title: "Unit 8 Quiz 4: Springs",
       mode: "quiz", pageBudget: 2, tolerancePct: 2, workSpace: 1,
-      items: [{ group: "U8-E1", count: 1, version: 1 }, { group: "U8-E2", count: 1, version: 1 }],
+      items: [{ group: "U8-E1", count: 1, version: 1 }, { group: "U8-I1", count: 1, version: 1 }],
     },
     {
       format: "physics-quiz-blueprint/1", name: "Unit 8 quiz 4 (Honors)", title: "Unit 8 Quiz 4: Springs (Honors)",
       mode: "quiz", pageBudget: 2, tolerancePct: 2, workSpace: 1,
-      items: [{ group: "U8-E2", count: 1, version: 1 }, { group: "U8-H1", count: 1, version: 1 }],
+      items: [{ group: "U8-I1", count: 1, version: 1 }, { group: "U8-H1", count: 1, version: 1 }],
     },
     {
       format: "physics-quiz-blueprint/1", name: "Unit 8 practice 1: energy accounting", title: "Unit 8 Practice 1: Conservation of Energy",
@@ -102,7 +102,7 @@ QB.setCourse({
       mode: "practice", pageBudget: 4, tolerancePct: 2, workSpace: 1,
       items: [
         { group: "U8-E1", count: 1, version: 1 }, { group: "U8-E2", count: 1, version: 1 },
-        { group: "U8-G1", count: 1, version: 1 },
+        { group: "U8-I1", count: 1, version: 1 }, { group: "U8-G1", count: 1, version: 1 },
       ],
     },
     {

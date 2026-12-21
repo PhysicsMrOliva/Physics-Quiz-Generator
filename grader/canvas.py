@@ -704,6 +704,12 @@ def cmd_habits(s, out_csv=None):
         return
     now = datetime.now(timezone.utc)
     start = (now - __import__("datetime").timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # never reach back before the semester's habits start date (habits_start_date, school time)
+    start_limited = False
+    if s.get("habits_start_date"):
+        semester = to_utc(s["habits_start_date"] + " 00:00", s.get("timezone", "America/Los_Angeles"))
+        start_limited = semester > start
+        start = max(start, semester)
     nows = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     groups = {g["id"]: g["name"].strip().lower() for g in cv.get(f"/courses/{course}/assignment_groups", {"per_page": 100})}
     kinds = {}
@@ -760,7 +766,7 @@ def cmd_habits(s, out_csv=None):
                      "code": "", "seat": "", "standard": code, "score": sc,
                      "level": "Good" if sc >= 9 else "Developing" if sc >= 7 else "Beginning" if sc >= 5.5 else "No understanding",
                      "questions_scored": n, "questions_skipped": n - ok,
-                     "evidence": f"{ok} of {n} on time in the last {days} days", "status": "correction" if eid in sent else "scored", "note": ""})
+                     "evidence": f"{ok} of {n} on time " + (f"since {s['habits_start_date']}" if start_limited else f"in the last {days} days"), "status": "correction" if eid in sent else "scored", "note": ""})
     if rows and out_csv:
         with open(out_csv, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))

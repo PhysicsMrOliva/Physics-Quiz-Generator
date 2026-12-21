@@ -83,6 +83,14 @@ QB.setStandards({
    "status": "active"
   },
   {
+   "code": "SM9",
+   "standard": "Interpret the slope of a graph and the area under it physically (e.g., velocity, acceleration, displacement, spring constant, work, impulse)",
+   "unit": "0. Science & Math Toolkit",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "active"
+  },
+  {
    "code": "LM1",
    "standard": "Describe the motion of objects using key vocabulary including position, distance, displacement, speed, velocity, and acceleration",
    "unit": "1. Linear Motion",
@@ -574,14 +582,14 @@ QB.setStandards({
   {
    "skill": "E10",
    "standard": "CL3",
-   "description": "Apply Hooke's law (Fel = kΔx) and find a spring constant from the slope of a force vs. stretch graph",
+   "description": "Apply Hooke's law (Fel = kΔx) to find a spring force, stretch or spring constant",
    "level": "All",
    "unit": "8. Energy"
   },
   {
    "skill": "E11",
    "standard": "CL3",
-   "description": "Calculate elastic potential energy with EPE = ½kΔx², including as the area under a force vs. stretch graph",
+   "description": "Calculate elastic potential energy with EPE = ½kΔx²",
    "level": "All",
    "unit": "8. Energy"
   },
@@ -622,8 +630,8 @@ QB.setStandards({
   },
   {
    "skill": "E17",
-   "standard": "CL4",
-   "description": "Reason from graphs of energy: work as the signed area under a force vs. position graph, and KE or mechanical energy vs. position",
+   "standard": "SM9",
+   "description": "Find work or elastic energy as the (signed) area under a force vs. position or stretch graph",
    "level": "All",
    "unit": "8. Energy"
   },
@@ -632,6 +640,13 @@ QB.setStandards({
    "standard": "CL4",
    "description": "Calculate work done by a force at an angle with W = F·Δx·cosθ",
    "level": "Honors",
+   "unit": "8. Energy"
+  },
+  {
+   "skill": "E19",
+   "standard": "SM9",
+   "description": "Find a physical quantity from the slope of a graph (e.g., a spring constant from a force vs. stretch graph)",
+   "level": "All",
    "unit": "8. Energy"
   },
   {

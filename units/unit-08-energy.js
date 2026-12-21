@@ -635,6 +635,68 @@ function genH2(rng, variant) {
 
 /* ---------------- groups ---------------- */
 const L = (l, n, p) => [l, n, p];
+// ---------- I1: graphs (slope and area) ----------
+// A force graph on a grid, so values can be read exactly. Students find the slope or the area; nothing is shaded.
+function graphSVG(pts, xmax, ymax, xdiv, ydiv, xlab, ylab, xfmt = v => +v.toFixed(2), yfmt = v => +v.toFixed(1)) {
+  const W = 270, H = 190, L = 46, B = 34, R = 12, Tp = 12, gw = W - L - R, gh = H - B - Tp;
+  const X = x => L + x / xmax * gw, Y = y => Tp + gh - y / ymax * gh;
+  let g = "";
+  for (let i = 0; i <= xdiv; i++) {
+    const x = X(xmax * i / xdiv);
+    g += `<line x1="${x}" y1="${Tp}" x2="${x}" y2="${Tp + gh}" stroke="#ccc" stroke-width="0.7"/>` + T(x, Tp + gh + 13, String(xfmt(xmax * i / xdiv)), "middle", 9);
+  }
+  for (let j = 0; j <= ydiv; j++) {
+    const y = Y(ymax * j / ydiv);
+    g += `<line x1="${L}" y1="${y}" x2="${L + gw}" y2="${y}" stroke="#ccc" stroke-width="0.7"/>` + T(L - 4, y + 3, String(yfmt(ymax * j / ydiv)), "end", 9);
+  }
+  g += `<line x1="${L}" y1="${Tp + gh}" x2="${L + gw}" y2="${Tp + gh}" stroke="#333" stroke-width="1.2"/><line x1="${L}" y1="${Tp}" x2="${L}" y2="${Tp + gh}" stroke="#333" stroke-width="1.2"/>`;
+  g += `<polyline points="${pts.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="none" stroke="#2457c5" stroke-width="2.2"/>`;
+  g += T(L + gw / 2, H - 4, xlab, "middle", 10) + `<text x="12" y="${Tp + gh / 2}" ${SVGF} font-size="10" text-anchor="middle" fill="#333" transform="rotate(-90 12 ${Tp + gh / 2})">${ylab}</text>`;
+  return svg(W, H, g);
+}
+
+function genI1(rng, variant) {
+  let text, spec, givens, fig;
+  if (variant === "springgraph" || variant === "launcher") {
+    // a straight line through the origin: slope = spring constant, area = elastic energy
+    const xmax = 0.40, Fmax = rng.pick([20, 40, 60, 80, 100, 120, 160, 200]), k = Fmax / xmax;
+    const x1 = rng.pick([0.10, 0.15, 0.20, 0.25, 0.30, 0.35]), x2 = rng.pick([0.05, 0.10, 0.15, 0.20, 0.25, 0.30].filter(v => v !== x1));
+    fig = graphSVG([[0, 0], [xmax, Fmax]], xmax, Fmax, 8, 4, variant === "launcher" ? "compression Δx (m)" : "stretch Δx (m)", "force F (N)");
+    if (variant === "springgraph") {
+      text = `The graph shows the force needed to stretch a spring by different amounts.`;
+      givens = { F_graph: { value: Fmax, unit: "N" }, dx_graph: { value: xmax, unit: "m" }, dx_1: { value: x1, unit: "m" }, dx_2: { value: x2, unit: "m" } };
+      spec = [P("a", "Spring constant (from the slope)", k, "N/m", "F_graph / dx_graph", [], "k = ΔF / Δx (slope)", "", ["E19"]),
+        P("b", `Energy stored when the spring is stretched ${fmt3(x1)} m (from the area)`, 0.5 * k * x1 * x1, "J", "0.5 * {a} * dx_1^2", ["a"], "EPE = area = ½·Δx·F", "", ["E17"]),
+        P("c", `Force needed to stretch it ${fmt3(x2)} m`, k * x2, "N", "{a} * dx_2", ["a"], "F<sub>el</sub> = kΔx", "", ["E10"])];
+    } else {
+      const m = rng.pick([0.05, 0.08, 0.10, 0.12, 0.15, 0.20, 0.25]), xc = x1, E = 0.5 * k * xc * xc;
+      text = `The graph shows the force needed to compress the spring in a toy launcher. The spring is compressed ${fmt3(xc)} m and launches a ${fmt3(m)} kg ball across a smooth, level table.`;
+      givens = { F_graph: { value: Fmax, unit: "N" }, dx_graph: { value: xmax, unit: "m" }, dx_c: { value: xc, unit: "m" }, m: { value: m, unit: "kg" } };
+      spec = [P("a", "Spring constant (from the slope)", k, "N/m", "F_graph / dx_graph", [], "k = ΔF / Δx (slope)", "", ["E19"]),
+        P("b", "Energy stored in the compressed spring (from the area)", E, "J", "0.5 * {a} * dx_c^2", ["a"], "EPE = area = ½·Δx·F", "", ["E17"]),
+        P("c", "Launch speed of the ball", Math.sqrt(2 * E / m), "m/s", "sqrt(2 * {b} / m)", ["b"], "EPE<sub>i</sub> = KE<sub>f</sub>", "v = √(2·EPE / m)", ["E12"])];
+    }
+  } else {
+    // a varying push on a cart starting from rest on a smooth floor: area = work = KE gained
+    const F1 = rng.pick([20, 30, 40, 50, 60]), d1 = rng.pick([2, 3, 4]), d2 = d1 + rng.pick([2, 3, 4]);
+    const m = rng.pick([5, 8, 10, 12, 15, 20]);
+    const pts = variant === "pushwork" ? [[0, F1], [d1, F1], [d2, 0]] : [[0, 0], [d1, F1], [d2, F1]];
+    const W1 = variant === "pushwork" ? F1 * d1 : 0.5 * F1 * d1;
+    const W2 = variant === "pushwork" ? 0.5 * F1 * (d2 - d1) : F1 * (d2 - d1);
+    const Wt = W1 + W2;
+    fig = graphSVG(pts, 8, 60, 8, 6, "position x (m)", "force F (N)", v => v, v => v);
+    text = variant === "pushwork"
+      ? `A student pushes a ${fmt3(m)} kg cart, starting from rest on a smooth, level floor. The graph shows the push along the direction of motion: steady at first, then easing off to zero.`
+      : `A winch pulls a ${fmt3(m)} kg sled, starting from rest across smooth, level ice. The graph shows the pull along the direction of motion: it builds up, then stays steady.`;
+    givens = { F_1: { value: F1, unit: "N" }, x_1: { value: d1, unit: "m" }, x_2: { value: d2, unit: "m" }, m: { value: m, unit: "kg" } };
+    spec = [P("a", `Work done from x = 0 to x = ${d1} m (from the area)`, W1, "J", variant === "pushwork" ? "F_1 * x_1" : "0.5 * F_1 * x_1", [], "W = area under F vs. x", "", ["E17"]),
+      P("b", `Total work from x = 0 to x = ${d2} m`, Wt, "J", variant === "pushwork" ? "{a} + 0.5 * F_1 * (x_2 - x_1)" : "{a} + F_1 * (x_2 - x_1)", ["a"], "W = area under F vs. x", "", ["E17"]),
+      P("c", `Speed at x = ${d2} m`, Math.sqrt(2 * Wt / m), "m/s", "sqrt(2 * {b} / m)", ["b"], "E<sub>i</sub> + W − L = E<sub>f</sub>", "v = √(2W / m)", ["E6"])];
+  }
+  spec.unshift(GU);
+  return { html: body(text, "Use the graph. Show how you found each slope or area.", fig, guBlock() + workTableSym(spec)), statement: text, givens, spec, summary: variant };
+}
+
 const groups = [
   { id: "A1", tier: 1, version: 1, minutes: 5, level: "All", standards: ["CL2"], skills: ["E1", "E2", "E3"], title: "Energy identification (LOL)", desc: "Energy present at each time; Work and Loss", def: 1,
     objective: "Identify the energy storage modes present at each time, and whether Work adds or Loss removes energy from the system.",
@@ -680,6 +742,10 @@ const groups = [
     objective: "Use proportional reasoning to predict how speed or energy changes when one quantity is scaled.",
     variants: ["height", "spring", "braking", "launcher"], gen: genG1, lessons: [L("11.16", "Challenge", "#1, #6"), L("11.17", "Multiple Choice Challenge", "#1, #3, #11")],
     vlabels: { height: "Drop height and speed", spring: "Spring constant and compression", braking: "Braking heat", launcher: "Launcher height" } },
+  { id: "I1", tier: 2, version: 1, minutes: 7, level: "All", standards: ["SM9", "CL3"], skills: ["E19", "E17", "E10", "E12", "E6"], title: "Graphs: slope and area", desc: "Spring constant from a slope; work and energy from an area", def: 0,
+    objective: "Find a spring constant from the slope of a force graph, and work or elastic energy from the area under it.",
+    variants: ["springgraph", "launcher", "pushwork", "risingpush"], gen: genI1, lessons: [L("11.12", "Spring Energy Problems", "graph practice")],
+    vlabels: { springgraph: "Spring force graph", launcher: "Launcher force graph", pushwork: "Push that eases off", risingpush: "Pull that builds up" } },
   { id: "H1", tier: 3, version: 1, minutes: 13, level: "Honors", standards: ["CL7h"], skills: ["E14", "E15", "E16"], title: "Honors: multistage energy", desc: "Kiss the Egg, rough patch, bungee, puck", def: 0,
     objective: "Solve complex, multistage energy problems symbolically, combining springs, gravity and Loss.",
     variants: ["kissegg", "rough", "bungee", "puck"], gen: genH1, lessons: [L("11.16", "Challenge", "#2, #5")],

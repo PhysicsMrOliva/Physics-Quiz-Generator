@@ -25,5 +25,6 @@
   "canvas_quiz_points": 20,
   "canvas_standards_group": "Standards",
   "timezone": "America/Los_Angeles",
-  "habits_enabled": false
+  "habits_enabled": false,
+  "habits_start_date": "2027-01-05"
 }
