@@ -1,8 +1,8 @@
 /* =====================================================================
    units/unit-08-energy.js   (+Physics Unit 11: Energy; SI spring semester)
    Question bank for the Energy unit, built from the Physics For All
-   Energy problem bank. Every group carries the standards (CL2, CL3, CL4,
-   CL7h) and skills (E1–E18) it gives evidence for; these go into the
+   Energy problem bank. Every group carries the standards (EN1–EN6h, SM2, SM8, SM9) and
+   skills (E1–E19) it gives evidence for; these go into the
    grading key so scores can roll up into standards tracking.
    Conventions: Ei + W − L = Ef, Loss is positive and leaves the system,
    g = 9.81 N/kg. Regular students don't use trig (trig groups are Honors).
@@ -542,7 +542,7 @@ function genG1(rng, variant) {
     statement: text, givens, spec, summary: variant };
 }
 
-/* ===================== H1: Honors complex (CL7h) ===================== */
+/* ===================== H1: Honors complex (EN6h) ===================== */
 function genH1(rng, variant) {
   let text, spec, givens, fig = "";
   if (variant === "kissegg") {
@@ -698,66 +698,66 @@ function genI1(rng, variant) {
 }
 
 const groups = [
-  { id: "A1", tier: 1, version: 1, minutes: 5, level: "All", standards: ["CL2"], skills: ["E1", "E2", "E3"], title: "Energy identification (LOL)", desc: "Energy present at each time; Work and Loss", def: 1,
+  { id: "A1", tier: 1, version: 1, minutes: 5, level: "All", standards: ["EN1"], skills: ["E1", "E2", "E3"], title: "Energy identification (LOL)", desc: "Energy present at each time; Work and Loss", def: 1,
     objective: "Identify the energy storage modes present at each time, and whether Work adds or Loss removes energy from the system.",
     variants: Object.keys(ID_SCEN), gen: genA1, lessons: [L("11.3", "Energy Identification 1", "#1–7"), L("11.4", "Energy Identification 2", "#1–12")],
     vlabels: { pendulum: "Pendulum", track: "Cart on a track", drop: "Dropped ball", slingshot: "Slingshot", springcart: "Spring cart", cannon: "Cannon (Work)", coast: "Coasting cyclist (Loss)", push: "Pushed cart (Work)", bungee: "Bungee jumper", pedalup: "Pedal up, coast down", lift: "Lift then drop" } },
-  { id: "A2", tier: 1, version: 1, minutes: 5, level: "All", standards: ["CL3", "CL4"], skills: ["E5", "E9", "E13"], title: "Compare cases", desc: "Ramps, masses, pushes and stairs", def: 0,
+  { id: "A2", tier: 1, version: 1, minutes: 5, level: "All", standards: ["EN2", "EN3", "EN5"], skills: ["E5", "E9", "E13"], title: "Compare cases", desc: "Ramps, masses, pushes and stairs", def: 0,
     objective: "Compare energy, speed, work and power in two cases and justify the comparison with energy.",
     variants: ["ramps", "mass", "push", "stairs"], gen: genA2, lessons: [L("11.15", "Vocabulary and Concepts", "#12–18")],
     vlabels: { ramps: "Equal-height ramps", mass: "Different masses", push: "Equal pushes", stairs: "Stair climb times" } },
-  { id: "B1", tier: 1, version: 1, minutes: 7, level: "All", standards: ["CL2", "CL3"], skills: ["E3", "E4", "E6"], title: "Energy accounting", desc: "Bar charts with Work and Loss", def: 1,
+  { id: "B1", tier: 1, version: 1, minutes: 7, level: "All", standards: ["EN1", "EN3"], skills: ["E3", "E4", "E6"], title: "Energy accounting", desc: "Bar charts with Work and Loss", def: 1,
     objective: "Use Ei + W − L = Ef and bar charts to find unknown energies, Work and Loss.",
     variants: ["pedalcoast", "coastpedal", "findwork", "findloss", "slingshot"], gen: genB1, lessons: [L("11.6", "Conservation of Energy", "#1–14")],
     vlabels: { pedalcoast: "Pedal up, coast down", coastpedal: "Coast down, pedal up", findwork: "Find the Work", findloss: "Find the Loss", slingshot: "Work → EPE → KE" } },
-  { id: "B2", tier: 2, version: 1, minutes: 12, level: "All", standards: ["CL2", "CL3"], skills: ["E4", "E5", "E6", "E9"], title: "Bellyflop Benny", desc: "Energies, heights and speeds on a dive", def: 1,
+  { id: "B2", tier: 2, version: 1, minutes: 12, level: "All", standards: ["EN1", "EN2", "EN3"], skills: ["E4", "E5", "E6", "E9"], title: "Bellyflop Benny", desc: "Energies, heights and speeds on a dive", def: 1,
     objective: "Use conservation of energy to find energies, heights and speeds at points along a fall.",
     variants: ["energy", "speed"], gen: genB2, lessons: [L("11.7", "Bellyflop Benny", "#1–2")],
     vlabels: { energy: "Levels 1–2: energies and heights", speed: "Levels 3–5: speeds and heights" } },
-  { id: "C1", tier: 1, version: 1, minutes: 6, level: "All", standards: ["CL3", "CL4"], skills: ["E5", "E7", "E14"], title: "Embedded math", desc: "KE, GPE and W = F·d, solved for any variable", def: 0,
+  { id: "C1", tier: 1, version: 1, minutes: 6, level: "All", standards: ["EN2", "EN3", "EN4"], skills: ["E5", "E7", "E14"], title: "Embedded math", desc: "KE, GPE and W = F·d, solved for any variable", def: 0,
     objective: "Use the definitions of KE, GPE, work and loss, solving each for any variable.",
     variants: ["set1", "set2", "set3", "set4"], gen: genC1, lessons: [L("11.5", "Embedded Math", "#1–7")],
     vlabels: { set1: "Speed, height, thrust & drag", set2: "KE, height, force", set3: "Speed, GPE, force", set4: "KE, thrust & drag, height" } },
-  { id: "D1", tier: 2, version: 1, minutes: 9, level: "All", standards: ["CL2", "CL3"], skills: ["E3", "E4", "E5", "E6", "E11"], title: "Complete problems 1", desc: "No Work or Loss: ramp, wrecking ball, spring", def: 1,
+  { id: "D1", tier: 2, version: 1, minutes: 9, level: "All", standards: ["EN1", "EN2", "EN3"], skills: ["E3", "E4", "E5", "E6", "E11"], title: "Complete problems 1", desc: "No Work or Loss: ramp, wrecking ball, spring", def: 1,
     objective: "Solve a complete energy problem with no Work or Loss: identify energies, calculate the knowns, apply conservation, find the unknown.",
     variants: ["ramp", "wrecking", "springcart", "coaster"], gen: genD1, lessons: [L("11.8", "Complete Problems 1", "#1–3")],
     vlabels: { ramp: "Cart down a ramp", wrecking: "Wrecking ball release height", springcart: "Energy stored in a spring", coaster: "Coaster between two hills" } },
-  { id: "D2", tier: 2, version: 1, minutes: 11, level: "All", standards: ["CL3", "CL4"], skills: ["E3", "E4", "E6", "E7", "E16"], title: "Complete problems 2–3", desc: "Work and Loss from forces", def: 1,
+  { id: "D2", tier: 2, version: 1, minutes: 11, level: "All", standards: ["EN1", "EN3", "EN4", "EN5"], skills: ["E3", "E4", "E6", "E7", "E16"], title: "Complete problems 2–3", desc: "Work and Loss from forces", def: 1,
     objective: "Solve a complete energy problem in which forces add Work or cause Loss, including finding a force or an efficiency.",
     variants: ["cannon", "coastdrag", "finddrag", "thrust", "hike"], gen: genD2, lessons: [L("11.9", "Complete Problems 2", "#1–2"), L("11.10", "Complete Problems 3", "#1–2")],
     vlabels: { cannon: "Cannon barrel", coastdrag: "Coasting with drag", finddrag: "Find the drag", thrust: "Find the thrust", hike: "Hike Calories" } },
-  { id: "E1", tier: 1, version: 1, minutes: 7, level: "All", standards: ["CL3"], skills: ["E10"], title: "Hooke's law", desc: "Lengths, stretches and spring constants", def: 0,
+  { id: "E1", tier: 1, version: 1, minutes: 7, level: "All", standards: ["EN2"], skills: ["E10"], title: "Hooke's law", desc: "Lengths, stretches and spring constants", def: 0,
     objective: "Apply Hooke's law, finding stretch or compression from spring lengths.",
     variants: ["hang", "compress", "scale", "seat"], gen: genE1, lessons: [L("11.11", "Hooke's Law", "#1–2")],
     vlabels: { hang: "Hanging masses", compress: "Compressed spring", scale: "Spring scale", seat: "Chair spring" } },
-  { id: "E2", tier: 2, version: 1, minutes: 9, level: "All", standards: ["CL2", "CL3"], skills: ["E5", "E6", "E10", "E11", "E12"], title: "Spring energy", desc: "Launches, collisions, slingshots, bungee", def: 0,
+  { id: "E2", tier: 2, version: 1, minutes: 9, level: "All", standards: ["EN2", "EN3"], skills: ["E5", "E6", "E10", "E11", "E12"], title: "Spring energy", desc: "Launches, collisions, slingshots, bungee", def: 0,
     objective: "Use elastic potential energy and conservation of energy to solve spring problems.",
     variants: ["launch", "measured", "ramp", "intospring", "slingshot", "bungee"], gen: genE2, lessons: [L("11.12", "Spring Energy Problems", "#1–3"), L("11.13", "Lab: EPE", "#1")],
     vlabels: { launch: "Launch speed", measured: "Measured speed and loss", ramp: "Launch up a ramp", intospring: "Cart into a spring", slingshot: "Slingshot", bungee: "Bungee: find the mass" } },
-  { id: "F1", tier: 2, version: 1, minutes: 7, level: "All", standards: ["CL4"], skills: ["E5", "E6", "E13", "E16"], title: "Power", desc: "Stairs, cycling and a windmill", def: 0,
+  { id: "F1", tier: 2, version: 1, minutes: 7, level: "All", standards: ["EN2", "EN3", "EN5"], skills: ["E5", "E6", "E13", "E16"], title: "Power", desc: "Stairs, cycling and a windmill", def: 0,
     objective: "Calculate power with P = W/t and P = F·v, and use it to find energy, speed or time.",
     variants: ["stairs", "accel", "drag", "windmill"], gen: genF1, lessons: [L("11.14", "Power Problems", "#1–4")],
     vlabels: { stairs: "Running up stairs", accel: "Cyclist speeding up", drag: "Constant speed with drag", windmill: "Windmill and bulb" } },
-  { id: "G1", tier: 2, version: 1, minutes: 5, level: "All", standards: ["CL3"], skills: ["E9", "E14"], title: "Proportional reasoning", desc: "Scale height, spring or speed", def: 0,
+  { id: "G1", tier: 2, version: 1, minutes: 5, level: "All", standards: ["EN3"], skills: ["E9", "E14"], title: "Proportional reasoning", desc: "Scale height, spring or speed", def: 0,
     objective: "Use proportional reasoning to predict how speed or energy changes when one quantity is scaled.",
     variants: ["height", "spring", "braking", "launcher"], gen: genG1, lessons: [L("11.16", "Challenge", "#1, #6"), L("11.17", "Multiple Choice Challenge", "#1, #3, #11")],
     vlabels: { height: "Drop height and speed", spring: "Spring constant and compression", braking: "Braking heat", launcher: "Launcher height" } },
-  { id: "I1", tier: 2, version: 1, minutes: 7, level: "All", standards: ["SM9", "CL3"], skills: ["E19", "E17", "E10", "E12", "E6"], title: "Graphs: slope and area", desc: "Spring constant from a slope; work and energy from an area", def: 0,
+  { id: "I1", tier: 2, version: 1, minutes: 7, level: "All", standards: ["SM9", "EN2", "EN3"], skills: ["E19", "E17", "E10", "E12", "E6"], title: "Graphs: slope and area", desc: "Spring constant from a slope; work and energy from an area", def: 0,
     objective: "Find a spring constant from the slope of a force graph, and work or elastic energy from the area under it.",
     variants: ["springgraph", "launcher", "pushwork", "risingpush"], gen: genI1, lessons: [L("11.12", "Spring Energy Problems", "graph practice")],
     vlabels: { springgraph: "Spring force graph", launcher: "Launcher force graph", pushwork: "Push that eases off", risingpush: "Pull that builds up" } },
-  { id: "H1", tier: 3, version: 1, minutes: 13, level: "Honors", standards: ["CL7h"], skills: ["E14", "E15", "E16"], title: "Honors: multistage energy", desc: "Kiss the Egg, rough patch, bungee, puck", def: 0,
+  { id: "H1", tier: 3, version: 1, minutes: 13, level: "Honors", standards: ["EN3", "EN5", "EN6h"], skills: ["E14", "E15", "E16"], title: "Honors: multistage energy", desc: "Kiss the Egg, rough patch, bungee, puck", def: 0,
     objective: "Solve complex, multistage energy problems symbolically, combining springs, gravity and Loss.",
     variants: ["kissegg", "rough", "bungee", "puck"], gen: genH1, lessons: [L("11.16", "Challenge", "#2, #5")],
     vlabels: { kissegg: "Kiss the Egg", rough: "Spring, rough patch, ramp", bungee: "Bungee lowest point", puck: "Puck with percent losses" } },
-  { id: "H2", tier: 3, version: 1, minutes: 9, level: "Honors", standards: ["CL4", "CL7h"], skills: ["E14", "E15", "E18"], title: "Honors: trig and oscillators", desc: "Pendulum, spring oscillator, angled pull", def: 0,
+  { id: "H2", tier: 3, version: 1, minutes: 9, level: "Honors", standards: ["EN3", "EN4", "EN6h"], skills: ["E14", "E15", "E18"], title: "Honors: trig and oscillators", desc: "Pendulum, spring oscillator, angled pull", def: 0,
     objective: "Use trigonometry and spring forces in energy problems: pendulum heights, oscillator extremes and work by a force at an angle.",
     variants: ["pendulum", "oscillator", "angled", "incline"], gen: genH2, lessons: [L("11.16", "Challenge", "#3–4")],
     vlabels: { pendulum: "Pendulum from an angle", oscillator: "Spring oscillator", angled: "Pull at an angle", incline: "Ramp with friction (height from trig)" } },
 ];
 
 QB.registerUnit({
-  id: "U8", number: 8, title: "Energy", version: "1.0",
+  id: "U9", number: 9, title: "Energy", version: "1.0",
   source: "+Physics Unit 11 (Energy)",
   scoring: "standards", // standards come from standards/skills.csv (the master list), not from this file
   instructions: sf => `Show all work: the bar charts or energy flow diagram, the given and unknown values, the starting equation, the equation solved for the unknown (symbols only), and your substitution with units. Report answers to ${sf} significant figures, with units in the Units box. Use g = 9.81 N/kg. Mark boxes with an X.`,

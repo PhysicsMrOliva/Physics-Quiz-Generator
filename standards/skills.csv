@@ -1,21 +1,21 @@
 skill,standard,description,level,unit
-E1,CL2,"Identify energy storage modes (KE, GPE, EPE, thermal) and energy transfers in an event",All,8. Energy
-E2,CL2,"Define the system and draw an interaction diagram, deciding which objects and agents are inside or outside it",All,8. Energy
-E3,CL2,"Draw an energy flow (LOL) diagram for each state of an event, including Work in and Loss out",All,8. Energy
-E4,CL2,Complete energy bar charts with values for each position in an event,All,8. Energy
-E5,CL3,"Calculate kinetic and gravitational potential energy (or any variable in KE = ½mv² and GPE = mgh), choosing a reference line",All,8. Energy
-E6,CL3,Write the energy equation Ei + W − L = Ef from an LOL diagram and solve it for an unknown speed or height,All,8. Energy
-E7,CL4,"Calculate work and loss with W = F·Δx for forces along the direction of motion, deciding whether a force adds or removes energy",All,8. Energy
-E8,SM2,Show that energy units are equivalent (J = N·m = kg·m²/s²) and check answers with units,All,8. Energy
-E9,CL3,"Use proportional reasoning to predict how one quantity changes when another does (e.g., v ∝ √h)",All,8. Energy
-E10,CL3,"Apply Hooke's law (Fel = kΔx) to find a spring force, stretch or spring constant",All,8. Energy
-E11,CL3,Calculate elastic potential energy with EPE = ½kΔx²,All,8. Energy
-E12,CL3,Solve spring launch problems (EPE → KE) and use measured results to find energy lost,All,8. Energy
-E13,CL4,Calculate power with P = W/t and P = F·v,All,8. Energy
-E14,CL3,Solve an energy problem symbolically before substituting numbers,All,8. Energy
-E15,CL7h,"Solve complex, multistage energy problems (e.g., bungee with spring and rope, springs with friction or inclines, location of maximum speed)",Honors,8. Energy
-E16,CL4,"Use efficiency and percent loss to find useful energy output or energy input (e.g., food Calories, multi-step energy transfers)",All,8. Energy
-E17,SM9,Find work or elastic energy as the (signed) area under a force vs. position or stretch graph,All,8. Energy
-E18,CL4,Calculate work done by a force at an angle with W = F·Δx·cosθ,Honors,8. Energy
-E19,SM9,"Find a physical quantity from the slope of a graph (e.g., a spring constant from a force vs. stretch graph)",All,8. Energy
+E1,EN1,"Identify energy storage modes (KE, GPE, EPE, thermal) and energy transfers in an event",All,Energy
+E2,EN1,"Define the system and draw an interaction diagram, deciding which objects and agents are inside or outside it",All,Energy
+E3,EN1,"Draw an energy flow (LOL) diagram for each state of an event, including Work in and Loss out",All,Energy
+E4,EN1,Complete energy bar charts with values for each position in an event,All,Energy
+E5,EN2,"Calculate kinetic and gravitational potential energy (or any variable in KE = ½mv² and GPE = mgh), choosing a reference line",All,Energy
+E6,EN3,Write the energy equation Ei + W − L = Ef from an LOL diagram and solve it for an unknown speed or height,All,Energy
+E7,EN4,"Calculate work and loss with W = F·Δx for forces along the direction of motion, deciding whether a force adds or removes energy",All,Energy
+E8,SM2,Show that energy units are equivalent (J = N·m = kg·m²/s²) and check answers with units,All,Energy
+E9,EN3,"Use proportional reasoning to predict how one quantity changes when another does (e.g., v ∝ √h)",All,Energy
+E10,EN2,"Apply Hooke's law (Fel = kΔx) to find a spring force, stretch or spring constant",All,Energy
+E11,EN2,Calculate elastic potential energy with EPE = ½kΔx²,All,Energy
+E12,EN3,Solve spring launch problems (EPE → KE) and use measured results to find energy lost,All,Energy
+E13,EN5,Calculate power with P = W/t and P = F·v,All,Energy
+E14,EN3,Solve an energy problem symbolically before substituting numbers,All,Energy
+E15,EN6h,"Solve complex, multistage energy problems (e.g., bungee with spring and rope, springs with friction or inclines, location of maximum speed)",Honors,Energy
+E16,EN5,"Use efficiency and percent loss to find useful energy output or energy input (e.g., food Calories, multi-step energy transfers)",All,Energy
+E17,SM9,Find work or elastic energy as the (signed) area under a force vs. position or stretch graph,All,Energy
+E18,EN4,Calculate work done by a force at an angle with W = F·Δx·cosθ,Honors,Energy
+E19,SM9,"Find a physical quantity from the slope of a graph (e.g., a spring constant from a force vs. stretch graph)",All,Energy
 M1,SM8,"Calculate a value correctly from an equation, with 3 significant figures and correct units",All,All units

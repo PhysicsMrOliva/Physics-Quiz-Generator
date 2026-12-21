@@ -616,7 +616,8 @@ def cmd_roadmap(s, unit=None):
     unit = match[0]
     order = list(stds)
     codes = {k["standard"].strip() for k in skills if k.get("unit") in (unit, "All units")}
-    codes |= {c for c in stds if is_habit(c, stds)}  # habits are part of every unit's road map
+    if s.get("habits_enabled"):
+        codes |= {c for c in stds if is_habit(c, stds)}  # habits are part of every unit's road map once they're turned on
     codes = [c for c in order if c in codes and stds[c].get("status", "active").strip().lower() != "retired"]
     st, cv = load_state(), Canvas(s)
     made = ensure_standard_assignments(s, cv, st, codes)

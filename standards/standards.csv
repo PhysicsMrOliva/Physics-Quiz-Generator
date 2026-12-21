@@ -27,13 +27,24 @@ CM1,"Analyze the forces, velocity, and acceleration responsible for circular mot
 CM2,Apply circular motion principles when gravity is a centripetal force,4. Circular Motion & Gravity,All,Core,active
 CM3h,"Use Newton's Universal Law of Gravitation to calculate gravitational forces, surface gravity on celestial bodies, and orbital periods (including geosynchronous orbit)",4. Circular Motion & Gravity,Honors,Core,active
 CM4h,"Apply circular motion and gravitation to solve complex, multistage problems (e.g., vertical circles, banked curves, satellites)",4. Circular Motion & Gravity,Honors,Core,active
-CL1,Use the Law of Conservation of Momentum to solve problems involving collisions and explosions,5. Conservation Laws,All,Core,active
-CL2,"Represent energy with bar charts (LOL diagrams), and identify whether and why a system's total energy changes",5. Conservation Laws,All,Core,active
-CL3,Use the Law of Conservation of Energy to solve problems involving transformations of energy,5. Conservation Laws,All,Core,active
-CL4,"Calculate the work done by a force and the power delivered, and relate work to changes in energy",5. Conservation Laws,All,Core,active
-CL5,"Use impulse to relate force, time, and change in momentum",5. Conservation Laws,All,Core,active
-CL6h,"Solve complex, multistage problems that require both conservation of momentum and conservation of energy (e.g., ballistic pendulum, car crash)",5. Conservation Laws,Honors,Core,active
-CL7h,"Solve complex, multistage energy problems (e.g., springs with friction or inclines, bungee with spring and rope)",5. Conservation Laws,Honors,Core,proposed
+CL1,Use the Law of Conservation of Momentum to solve problems involving collisions and explosions,5. Conservation Laws,All,Core,retired
+CL2,"Represent energy with bar charts (LOL diagrams), and identify whether and why a system's total energy changes",5. Conservation Laws,All,Core,retired
+CL3,Use the Law of Conservation of Energy to solve problems involving transformations of energy,5. Conservation Laws,All,Core,retired
+CL4,"Calculate the work done by a force and the power delivered, and relate work to changes in energy",5. Conservation Laws,All,Core,retired
+CL5,"Use impulse to relate force, time, and change in momentum",5. Conservation Laws,All,Core,retired
+CL6h,"Solve complex, multistage problems that require both conservation of momentum and conservation of energy (e.g., ballistic pendulum, car crash)",5. Conservation Laws,Honors,Core,retired
+CL7h,"Solve complex, multistage energy problems (e.g., springs with friction or inclines, bungee with spring and rope)",5. Conservation Laws,Honors,Core,retired
+EN1,"Represent a system's energy with LOL diagrams and bar charts (storage modes, Work in, Loss out), and identify whether and why the system's total energy changes",Energy,All,Core,active
+EN2,"Calculate the energy stored as kinetic, gravitational potential and elastic potential energy, including using Hooke's law to find a spring constant",Energy,All,Core,active
+EN3,"Use conservation of energy to solve problems (speed, height, spring stretch or compression), including proportional reasoning and solving symbolically first",Energy,All,Core,active
+EN4,Calculate the work done by a force and relate it to a change in energy,Energy,All,Core,active
+EN5,Calculate power and efficiency,Energy,All,Core,active
+EN6h,"Solve complex, multistage energy problems (e.g., springs with friction or inclines, bungee with spring and rope, location of maximum speed)",Energy,Honors,Core,active
+MO1,"Explain how mass, velocity, momentum and impulse are related, treating momentum as a vector",Momentum,All,Core,proposed
+MO2,Use conservation of momentum to solve problems involving collisions and explosions,Momentum,All,Core,proposed
+MO3,"Use impulse to relate force, time and change in momentum, including from force vs. time graphs",Momentum,All,Core,proposed
+MO4,Determine whether a collision is elastic or inelastic,Momentum,All,Core,proposed
+MO5h,Solve complex problems that require both conservation of momentum and conservation of energy,Momentum,Honors,Core,proposed
 EF1,Analyze the interactions between charged objects,6. Electric Fields,All,Core,active
 EF2,Use a model to illustrate the forces and energy (voltage) in an electric field,6. Electric Fields,All,Core,active
 EF3h,Use equations to calculate the forces and energy (voltage) in an electric field,6. Electric Fields,Honors,Core,active

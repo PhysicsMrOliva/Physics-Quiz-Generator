@@ -39,7 +39,7 @@ Grade only from the key and the student's handwriting. Do not solve the problems
 
 Every answer area shows a small gray tag such as `2c`. The tag equals the part's `printed_tag` in the key, and the part's `id` is `Q` + tag (`Q2c`). Question order differs between students, so always match by tag, never by position.
 
-- `a`: the free-body diagram box (on most calculation questions). In Unit 8 (Energy), `a` is usually the energy bar charts (an energy flow or LOL diagram) instead.
+- `a`: the free-body diagram box (on most calculation questions). In Unit 9 (Energy), `a` is usually the energy bar charts (an energy flow or LOL diagram) instead.
 - `gu`: the Given and Unknown boxes.
 - Numeric parts: the **Value** cell holds the number and the **Units** cell holds the unit. Work goes in the Equation and Substitute & solve cells of the same row. Unit 8 rows have four work cells: **Starting equation**, **Solve for the unknown (symbols)**, **Substitute (with units)**, then Value and Units. A gray Solve cell marked "already solved for it" needs no entry.
 - Energy bar charts (`energy_bar_charts`, `energy_identification`): one box per state (labeled a, b, c… or A, B, C…), each with GPE, KE and EPE bars, and W = ___ / L = ___ blanks between states.
@@ -99,7 +99,7 @@ The teacher grades on standards, not points. The key gives `standards_scale` (5,
 | 6 | Beginning understanding | Some parts are right, but there is a significant conceptual error: GPE treated as KE, Loss added instead of subtracted, "half the height gives half the speed", a stretch measured from zero instead of the natural length, or several parts missing. |
 | 5 | No understanding shown | Attempted, but nothing for this standard shows understanding. |
 
-**The calculation standard (SM8).** Every numeric part with an `answer` point is evidence for SM8 ("Correctly calculate values from equations, reporting answers with 3 significant figures and correct units"), whether or not the key tags it (keys made before December 17, 2026 don't). For content standards (CL2, CL3, …), a part with a correct setup and substitution but a wrong calculated value, wrong significant figures or a wrong or missing unit is **correct**. The value then counts only against SM8. Plugging in the wrong quantity (for example, h_C instead of h_D) is a physics error and counts against the content standard, not SM8. Score SM8 once per question that has numeric answers:
+**The calculation standard (SM8).** Every numeric part with an `answer` point is evidence for SM8 ("Correctly calculate values from equations, reporting answers with 3 significant figures and correct units"), whether or not the key tags it (keys made before December 17, 2026 don't). For content standards (EN1, EN3, …), a part with a correct setup and substitution but a wrong calculated value, wrong significant figures or a wrong or missing unit is **correct**. The value then counts only against SM8. Plugging in the wrong quantity (for example, h_C instead of h_D) is a physics error and counts against the content standard, not SM8. Score SM8 once per question that has numeric answers:
 
 | Score | SM8 in one question |
 | --- | --- |
@@ -113,7 +113,7 @@ A blank answer cell in a started question counts as a wrong value. A value the s
 - Apply error carried forward first (see below). A part that is correct given the student's own earlier wrong value is correct evidence. The mistake counts against the standard of the part where it happened, not the later parts.
 - The Given and Unknown box (`gu`) counts toward every standard in the question, but only as a minor sub-skill: on its own it can lower a 10 to an 8, never further.
 - Equation and substitution (`work`) and the symbolic solve (`symbolic`) are sub-skills of the part's standards, not separate standards.
-- Honors standards (ending in `h`, such as `CL7h`) are judged only on the parts tagged to them, usually the multistage steps.
+- Honors standards (ending in `h`, such as `EN6h`) are judged only on the parts tagged to them, usually the multistage steps.
 
 **2. Skipped vs. started.** In practice mode (`quiz.mode` is `practice`):
 - A question with **no work at all** (every box blank) is **skipped**. Record `skipped` for each of its standards. A skipped question is left out of averages.
@@ -124,7 +124,7 @@ A blank answer cell in a started question counts as a wrong value. A value the s
 
 **4. Skills, for future regrouping.** For each skill in the parts you scored, give the same kind of 5/6/8/10 judgment on just that skill's parts, averaged the same way. These rows let the teacher change which skills belong to which standard later without regrading.
 
-**5. Feedback is about standards, not points.** For each standard on the assignment, write one short student-facing note: what they did well, or the one thing to fix (for example, "CL3: You added the Loss instead of subtracting it. Energy that leaves the system is subtracted: E_i + W − L = E_f").
+**5. Feedback is about standards, not points.** For each standard on the assignment, write one short student-facing note: what they did well, or the one thing to fix (for example, "EN3: You added the Loss instead of subtracting it. Energy that leaves the system is subtracted: E_i + W − L = E_f").
 
 ## Error carried forward (ECF)
 
@@ -174,7 +174,7 @@ When `quiz.scoring` is `"standards"`, replace deliverables 1 and 2 with the file
 
 ```
 entry_id,graded_on,assignment_date,teacher,course,period,assignment_id,assignment_title,type,student_name,canvas_user_id,code,seat,standard,score,level,questions_scored,questions_skipped,evidence,status,note
-U8-P1-VXFFE-CL3,2026-12-16,2026-12-15,Oliva,Physics,1st,U8-P1,Unit 8 Energy Practice 1,practice,Ava Martinez,16664,VXFFE,1A,CL3,8.67,Developing,3,0,"Q2:8 Q3:10 Q4:8",scored,"Subtract Loss: E_i + W − L = E_f"
+U9-P1-VXFFE-EN3,2026-12-16,2026-12-15,Oliva,Physics,1st,U9-P1,Unit 9 Energy Practice 1,practice,Ava Martinez,16664,VXFFE,1A,EN3,8.67,Developing,3,0,"Q2:8 Q3:10 Q4:8",scored,"Subtract Loss: E_i + W − L = E_f"
 ```
 
 - `entry_id` is `<assignment_id>-<code>-<standard>` (skill entries: `<assignment_id>-<code>-<skill>`). If an assignment is regraded, keep the same `entry_id` and set `status` to `correction`.
@@ -189,16 +189,16 @@ U8-P1-VXFFE-CL3,2026-12-16,2026-12-15,Oliva,Physics,1st,U8-P1,Unit 8 Energy Prac
 
 **3S. Summary: `<Period> <ID> standards summary.csv`.** One row per student in seat order: seat, name, code, one column per standard (the averaged score, or `skipped`), questions skipped, flagged items, status, and the one-sentence feedback.
 
-**PDF changes in standards mode.** The cover page shows a table of each standard with the score, level, and the note from Step 4S, plus each question's standard scores, and a list of any skipped questions with a note that skipped practice gives no evidence. Margin notes give standard scores beside each question (for example, "Q2: CL2 10 · CL3 8") instead of points. Notes for mistakes still start with the part tag. No points or totals appear anywhere.
+**PDF changes in standards mode.** The cover page shows a table of each standard with the score, level, and the note from Step 4S, plus each question's standard scores, and a list of any skipped questions with a note that skipped practice gives no evidence. Margin notes give standard scores beside each question (for example, "Q2: EN1 10 · EN3 8") instead of points. Notes for mistakes still start with the part tag. No points or totals appear anywhere.
 
 ### 2b. Standards and skills: `<Period> <ID> standards.csv` (points mode, when the key has `standards` or `skills`)
 
-Questions from Unit 8 onward list the `standards` (for example `CL3`) and `skills` (for example `E6`) they give evidence for, and many parts list their own `skills`. Make one row per student per skill, plus one per standard:
+Questions from the Energy unit onward list the `standards` (for example `EN3`) and `skills` (for example `E6`) they give evidence for, and many parts list their own `skills`. Make one row per student per skill, plus one per standard:
 
 ```
 code,name,seat,kind,tag,points_earned,points_possible,parts_attempted
 VXFFE,Ava Martinez,1A,skill,E6,5,7,4
-VXFFE,Ava Martinez,1A,standard,CL3,12,15,8
+VXFFE,Ava Martinez,1A,standard,EN3,12,15,8
 ```
 
 - A part's points count toward each skill in its own `skills` list; parts with no `skills` count toward the question's `skills`.

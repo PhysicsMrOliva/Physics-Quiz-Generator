@@ -232,7 +232,7 @@ QB.setStandards({
    "unit": "5. Conservation Laws",
    "level": "All",
    "unit_type": "Core",
-   "status": "active"
+   "status": "retired"
   },
   {
    "code": "CL2",
@@ -240,7 +240,7 @@ QB.setStandards({
    "unit": "5. Conservation Laws",
    "level": "All",
    "unit_type": "Core",
-   "status": "active"
+   "status": "retired"
   },
   {
    "code": "CL3",
@@ -248,7 +248,7 @@ QB.setStandards({
    "unit": "5. Conservation Laws",
    "level": "All",
    "unit_type": "Core",
-   "status": "active"
+   "status": "retired"
   },
   {
    "code": "CL4",
@@ -256,7 +256,7 @@ QB.setStandards({
    "unit": "5. Conservation Laws",
    "level": "All",
    "unit_type": "Core",
-   "status": "active"
+   "status": "retired"
   },
   {
    "code": "CL5",
@@ -264,7 +264,7 @@ QB.setStandards({
    "unit": "5. Conservation Laws",
    "level": "All",
    "unit_type": "Core",
-   "status": "active"
+   "status": "retired"
   },
   {
    "code": "CL6h",
@@ -272,12 +272,100 @@ QB.setStandards({
    "unit": "5. Conservation Laws",
    "level": "Honors",
    "unit_type": "Core",
-   "status": "active"
+   "status": "retired"
   },
   {
    "code": "CL7h",
    "standard": "Solve complex, multistage energy problems (e.g., springs with friction or inclines, bungee with spring and rope)",
    "unit": "5. Conservation Laws",
+   "level": "Honors",
+   "unit_type": "Core",
+   "status": "retired"
+  },
+  {
+   "code": "EN1",
+   "standard": "Represent a system's energy with LOL diagrams and bar charts (storage modes, Work in, Loss out), and identify whether and why the system's total energy changes",
+   "unit": "Energy",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "active"
+  },
+  {
+   "code": "EN2",
+   "standard": "Calculate the energy stored as kinetic, gravitational potential and elastic potential energy, including using Hooke's law to find a spring constant",
+   "unit": "Energy",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "active"
+  },
+  {
+   "code": "EN3",
+   "standard": "Use conservation of energy to solve problems (speed, height, spring stretch or compression), including proportional reasoning and solving symbolically first",
+   "unit": "Energy",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "active"
+  },
+  {
+   "code": "EN4",
+   "standard": "Calculate the work done by a force and relate it to a change in energy",
+   "unit": "Energy",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "active"
+  },
+  {
+   "code": "EN5",
+   "standard": "Calculate power and efficiency",
+   "unit": "Energy",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "active"
+  },
+  {
+   "code": "EN6h",
+   "standard": "Solve complex, multistage energy problems (e.g., springs with friction or inclines, bungee with spring and rope, location of maximum speed)",
+   "unit": "Energy",
+   "level": "Honors",
+   "unit_type": "Core",
+   "status": "active"
+  },
+  {
+   "code": "MO1",
+   "standard": "Explain how mass, velocity, momentum and impulse are related, treating momentum as a vector",
+   "unit": "Momentum",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "proposed"
+  },
+  {
+   "code": "MO2",
+   "standard": "Use conservation of momentum to solve problems involving collisions and explosions",
+   "unit": "Momentum",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "proposed"
+  },
+  {
+   "code": "MO3",
+   "standard": "Use impulse to relate force, time and change in momentum, including from force vs. time graphs",
+   "unit": "Momentum",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "proposed"
+  },
+  {
+   "code": "MO4",
+   "standard": "Determine whether a collision is elastic or inelastic",
+   "unit": "Momentum",
+   "level": "All",
+   "unit_type": "Core",
+   "status": "proposed"
+  },
+  {
+   "code": "MO5h",
+   "standard": "Solve complex problems that require both conservation of momentum and conservation of energy",
+   "unit": "Momentum",
    "level": "Honors",
    "unit_type": "Core",
    "status": "proposed"
@@ -518,136 +606,136 @@ QB.setStandards({
  "skills": [
   {
    "skill": "E1",
-   "standard": "CL2",
+   "standard": "EN1",
    "description": "Identify energy storage modes (KE, GPE, EPE, thermal) and energy transfers in an event",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E2",
-   "standard": "CL2",
+   "standard": "EN1",
    "description": "Define the system and draw an interaction diagram, deciding which objects and agents are inside or outside it",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E3",
-   "standard": "CL2",
+   "standard": "EN1",
    "description": "Draw an energy flow (LOL) diagram for each state of an event, including Work in and Loss out",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E4",
-   "standard": "CL2",
+   "standard": "EN1",
    "description": "Complete energy bar charts with values for each position in an event",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E5",
-   "standard": "CL3",
+   "standard": "EN2",
    "description": "Calculate kinetic and gravitational potential energy (or any variable in KE = ½mv² and GPE = mgh), choosing a reference line",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E6",
-   "standard": "CL3",
+   "standard": "EN3",
    "description": "Write the energy equation Ei + W − L = Ef from an LOL diagram and solve it for an unknown speed or height",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E7",
-   "standard": "CL4",
+   "standard": "EN4",
    "description": "Calculate work and loss with W = F·Δx for forces along the direction of motion, deciding whether a force adds or removes energy",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E8",
    "standard": "SM2",
    "description": "Show that energy units are equivalent (J = N·m = kg·m²/s²) and check answers with units",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E9",
-   "standard": "CL3",
+   "standard": "EN3",
    "description": "Use proportional reasoning to predict how one quantity changes when another does (e.g., v ∝ √h)",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E10",
-   "standard": "CL3",
+   "standard": "EN2",
    "description": "Apply Hooke's law (Fel = kΔx) to find a spring force, stretch or spring constant",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E11",
-   "standard": "CL3",
+   "standard": "EN2",
    "description": "Calculate elastic potential energy with EPE = ½kΔx²",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E12",
-   "standard": "CL3",
+   "standard": "EN3",
    "description": "Solve spring launch problems (EPE → KE) and use measured results to find energy lost",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E13",
-   "standard": "CL4",
+   "standard": "EN5",
    "description": "Calculate power with P = W/t and P = F·v",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E14",
-   "standard": "CL3",
+   "standard": "EN3",
    "description": "Solve an energy problem symbolically before substituting numbers",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E15",
-   "standard": "CL7h",
+   "standard": "EN6h",
    "description": "Solve complex, multistage energy problems (e.g., bungee with spring and rope, springs with friction or inclines, location of maximum speed)",
    "level": "Honors",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E16",
-   "standard": "CL4",
+   "standard": "EN5",
    "description": "Use efficiency and percent loss to find useful energy output or energy input (e.g., food Calories, multi-step energy transfers)",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E17",
    "standard": "SM9",
    "description": "Find work or elastic energy as the (signed) area under a force vs. position or stretch graph",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E18",
-   "standard": "CL4",
+   "standard": "EN4",
    "description": "Calculate work done by a force at an angle with W = F·Δx·cosθ",
    "level": "Honors",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "E19",
    "standard": "SM9",
    "description": "Find a physical quantity from the slope of a graph (e.g., a spring constant from a force vs. stretch graph)",
    "level": "All",
-   "unit": "8. Energy"
+   "unit": "Energy"
   },
   {
    "skill": "M1",

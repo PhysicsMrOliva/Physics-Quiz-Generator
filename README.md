@@ -20,7 +20,7 @@ Makes a unique paper quiz or exam for every student (different questions and num
 | `units/units.js` | **The list of units to load**, in course order |
 | `units/unit-06-forces.js` | Unit 6 question bank |
 | `units/unit-07-friction.js` | Unit 7 question bank (11 groups) |
-| `units/unit-08-energy.js` | Unit 8 Energy question bank (13 groups, tagged with standards and skills) |
+| `units/unit-08-energy.js` | Unit 9 Energy question bank (file name kept from the first draft) (13 groups, tagged with standards and skills) |
 | `units/_unit-template.js` | Starting point for a new unit (not loaded) |
 | `blueprints/` | Saved quiz and exam layouts (JSON) |
 | `tools/check-unit.js` | Checks every version of every group in a unit (run with Node) |
@@ -64,18 +64,18 @@ These are in `course.js` and are checked where possible by `test.html`:
 
 Print with margins set to Default, scale 100%, two-sided. Each quiz takes an even number of pages, so students never share a sheet.
 
-## Unit 8: Energy (added Dec 2026)
+## Unit 9: Energy (added Dec 2026)
 
-- 13 question groups from the Physics For All Energy problem bank. Each group lists its `standards` (CL2, CL3, CL4, CL7h) and `skills` (E1–E18), and these go into the grading key so scores can roll up into standards tracking.
+- 13 question groups from the Physics For All Energy problem bank. Each group lists its `standards` (EN1–EN6h, SM2, SM8, SM9) and `skills` (E1–E18), and these go into the grading key so scores can roll up into standards tracking.
 - Groups H1 and H2 are Honors-only (`level: "Honors"`): multistage problems, and anything that uses trig.
 - New part types: **energy bar charts / LOL diagrams** (`energyPart`), and numeric rows with a **Solve for the unknown (symbols)** cell (`numS`, `workTableSym`), worth a separate `symbolic` point.
 - Four saved blueprints for practice sets are in `course.js` (page budget 4).
-- Check a unit after editing it: `node tools/check-unit.js . U8` loads the generator in Node, builds every variant 200 times, and checks that every value is finite, every `expr` reproduces its answer (so error carried forward works), and every bar chart balances (Ei + W − L = Ef).
+- Check a unit after editing it: `node tools/check-unit.js . U9` loads the generator in Node, builds every variant 200 times, and checks that every value is finite, every `expr` reproduces its answer (so error carried forward works), and every bar chart balances (Ei + W − L = Ef).
 
 ## Standards tracker (shared Google Sheet)
 
 - `tracker/Physics For All standards tracker.xlsx` is the template; `tracker/Code.gs` is its Apps Script. The owner sets these up once; see the **Standards tracker setup guide**.
-- `grader/send_to_tracker.py` sends a graded batch's `tracker entries.csv` and `skill entries.csv` to the tracker. It reads `grader/settings.json` (copy `settings.example.json`). `.gitignore` keeps settings.json, CSVs and rosters out of GitHub.
+- `grader/send_to_tracker.py` sends a graded batch's `tracker entries.csv` and `skill entries.csv` to the tracker. It reads `grader/settings.json` (copy `settings.example.json`). SI blocks web apps that anyone can reach without signing in, so the sender signs in with Google (`grader/google_auth.py`, standard library only) using a Desktop app OAuth client from the SI Video Lessons Cloud project. The saved sign-in is kept in `grader/google_token.json`. Run `python3 grader/send_to_tracker.py --test` to sign in and check the connection, and `--sign-out` to forget the saved sign-in. `.gitignore` keeps settings.json, google_token.json, CSVs and rosters out of GitHub.
 
 ## Teacher secret (optional)
 
