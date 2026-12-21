@@ -21,7 +21,7 @@
  */
 
 var VERSION = "1.0";
-var PRACTICE_TAB = "Practice entries", PRACTICE_SKILL_TAB = "Practice skill entries";
+var PRACTICE_TAB = "Practice entries", PRACTICE_SKILL_TAB = "Practice skill entries", HABIT_TAB = "Habit entries";
 var ENTRY_COLS = ["entry_id","graded_on","assignment_date","teacher","course","period","assignment_id","assignment_title","type","student_name","canvas_user_id","code","seat","standard","score","level","questions_scored","questions_skipped","evidence","status","note"];
 var SKILL_COLS = ["entry_id","graded_on","assignment_date","teacher","course","period","assignment_id","assignment_title","type","student_name","canvas_user_id","code","seat","skill","standard","score","level","questions_scored","questions_skipped","evidence","status","note"];
 var STUDENT_COLS = ["student_name","teacher","period","course","canvas_user_id"];
@@ -174,6 +174,26 @@ function readTab_(name) {
   return { head: v[0].map(function (h) { return String(h).trim(); }), rows: v.slice(1) };
 }
 
+function setStandards_(rows) {
+  if (!rows || !rows.length) return { ok: false, error: "No standards sent." };
+  var clean = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i], code = String(r.standard || "").trim();
+    if (!/^[A-Za-z]{1,4}\d{1,3}[a-z]?$/.test(code)) return { ok: false, error: "Standard code '" + code + "' doesn't look right; nothing was changed." };
+    clean.push([code, String(r.description || "").slice(0, 500), String(r.level || "All").slice(0, 20)]);
+  }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: "Tracker is busy. Try again in a minute." };
+  try {
+    var sh = SpreadsheetApp.getActive().getSheetByName("Standards");
+    if (!sh) return { ok: false, error: "The Standards tab is missing." };
+    var last = Math.max(sh.getLastRow(), 1);
+    if (last > 1) sh.getRange(2, 1, last - 1, 3).clearContent();
+    sh.getRange(2, 1, clean.length, 3).setValues(clean);
+    return { ok: true, standards: clean.length };
+  } finally { lock.releaseLock(); }
+}
+
 var METHOD_IDS = ["recent", "average", "decay", "high2", "avg3", "trend", "median"];
 function canvasMethod_(teacherName) {
   var v = PropertiesService.getScriptProperties().getProperty("m_" + lc_(teacherName));
@@ -201,9 +221,9 @@ function getAppData(teacherName) {
   if (!who.owner && teacherName && teacherName !== who.teacher) return { error: "You can only see your own classes." };
   var teacher = who.owner && teacherName ? teacherName : who.teacher;
   var keep = ["assignment_date", "graded_on", "period", "assignment_id", "assignment_title", "type", "student_name",
-              "standard", "score", "questions_scored", "questions_skipped", "status", "note"];
+              "standard", "score", "questions_scored", "questions_skipped", "evidence", "status", "note"];
   var out = [];
-  [["Entries", "quiz"], [PRACTICE_TAB, "practice"]].forEach(function (src) {
+  [["Entries", "quiz"], [PRACTICE_TAB, "practice"], [HABIT_TAB, "habit"]].forEach(function (src) {
     var tab = readTab_(src[0]);
     var ix = {}; tab.head.forEach(function (h, i) { ix[h] = i; });
     if (ix.teacher === undefined) return;
@@ -234,18 +254,21 @@ function doPost(e) {
   if (!teacher) return json_({ ok: false, error: "Access code not recognized." });
   // The grader asks which score method this teacher chose for the Canvas Standards assignments.
   if (body.action === "canvas_method") return json_({ ok: true, teacher: teacher.name, canvas_method: canvasMethod_(teacher.name) });
+  // The grader sends the master standards list (standards/tracker-standards.csv in the repo) when it changes.
+  if (body.action === "standards") return json_(setStandards_(body.standards));
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return json_({ ok: false, error: "Tracker is busy. Try again in a minute." });
   try {
     var result = { ok: true, teacher: teacher.name, entries: null, skill_entries: null };
     if (!body.entries && !body.skill_entries) return json_({ ok: false, error: "Nothing to add: send entries and/or skill_entries." });
     // Practice goes to its own tabs, so Entries (and the teacher views) hold quizzes and other assessments only.
-    var isPractice = function (r) { return r && String(r.type || "").trim().toLowerCase() === "practice"; };
-    var split = function (rows) { rows = rows || []; return [rows.filter(function (r) { return !isPractice(r); }), rows.filter(isPractice)]; };
+    // Habit standards (on-time work, notes) go to their own tab too.
+    var kind = function (r) { var t = String((r && r.type) || "").trim().toLowerCase(); return t === "practice" || t === "habit" ? t : "assessment"; };
+    var split = function (rows) { rows = rows || []; return ["assessment", "practice", "habit"].map(function (k) { return rows.filter(function (r) { return kind(r) === k; }); }); };
     var ent = split(body.entries), sk = split(body.skill_entries);
     if (body.entries) {
       result.entries = { added: 0, replaced: 0, duplicates_skipped: 0, students_added: 0, errors: [] };
-      [["Entries", ent[0]], [PRACTICE_TAB, ent[1]]].forEach(function (p) {
+      [["Entries", ent[0]], [PRACTICE_TAB, ent[1]], [HABIT_TAB, ent[2]]].forEach(function (p) {
         if (!p[1].length || result.entries.errors.length) return;
         var r = appendRows_(p[0], ENTRY_COLS, p[1], teacher, true);
         ["added", "replaced", "duplicates_skipped", "students_added"].forEach(function (k) { result.entries[k] += r[k] || 0; });
@@ -278,7 +301,7 @@ function appendRows_(tabName, cols, rows, teacher, addStudents) {
   if (!Array.isArray(rows)) throw new Error(tabName + " must be a list of rows.");
   if (rows.length > MAX_ROWS_PER_REQUEST) throw new Error("Too many rows in one request (max " + MAX_ROWS_PER_REQUEST + ").");
   var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(tabName);
-  if (!sh && (tabName === PRACTICE_TAB || tabName === PRACTICE_SKILL_TAB)) {
+  if (!sh && (tabName === PRACTICE_TAB || tabName === PRACTICE_SKILL_TAB || tabName === HABIT_TAB)) {
     sh = ss.insertSheet(tabName);  // made the first time practice arrives
     sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight("bold");
     sh.setFrozenRows(1);

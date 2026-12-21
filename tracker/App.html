@@ -80,6 +80,7 @@
       <option value="quiz">Quizzes</option>
       <option value="practice">Practice</option>
       <option value="compare">Quiz vs practice</option>
+      <option value="habit">Habits (report only)</option>
     </select></label>
     <label>Score method <select id="method"></select></label>
     <label id="decayBox">Newest score counts <select id="decay"></select></label>
@@ -136,6 +137,8 @@ function series(name, std, source) {
   }).sort(function (a, b) { return (a.assignment_date + a.graded_on).localeCompare(b.assignment_date + b.graded_on); });
 }
 function value(name, std, source, m) {
+  // habit scores already look at a recent window, so the latest one is the current level
+  if (source === "habit") m = METHODS[0];
   var s = series(name, std, source).map(function (e) { return +e.score; });
   return s.length ? { v: (m || method()).f(s, S.decay), n: s.length } : null;
 }
@@ -166,8 +169,10 @@ function students() {
   });
   return out.sort(function (a, b) { return a.name.split(" ").slice(-1)[0].localeCompare(b.name.split(" ").slice(-1)[0]) || a.name.localeCompare(b.name); });
 }
+function isHabitCode(c) { var s = D.standards.filter(function (x) { return x.code === c; })[0]; return /^HL\d/.test(c) || (s && /habit/i.test(s.level || "")); }
 function standardsUsed() {
-  var used = {}; D.entries.forEach(function (e) { used[e.standard] = 1; });
+  var used = {}, hab = S.source === "habit";
+  D.entries.forEach(function (e) { if ((e.source === "habit") === hab) used[e.standard] = 1; });
   var order = D.standards.map(function (s) { return s.code; }).filter(function (c) { return used[c]; });
   Object.keys(used).forEach(function (c) { if (order.indexOf(c) < 0) order.push(c); });
   return order;
@@ -205,8 +210,9 @@ function renderClass() {
   var stds = standardsUsed(), studs = students();
   if (!stds.length) return '<div class="card msg">No standards scores yet for ' + esc(D.teacher) + '.</div>';
   var cmp = S.source === "compare", h = '<div class="card"><h2>Class view' + (S.period ? " · " + esc(S.period) : "") + '</h2><p class="sub">' +
-    (cmp ? "Each cell: quiz score, then practice score." : (S.source === "quiz" ? "Quiz evidence" : "Practice evidence")) + " · " + method().name +
-    (S.method === "decay" ? " (newest score counts " + Math.round(S.decay * 100) + "%)" : "") + '. Click a name or a standard for details.</p>' + legend() +
+    (S.source === "habit" ? "Habits: share of work turned in on time over the last 4 weeks (95%+ is 10, 85%+ is 8, 70%+ is 6), report only" :
+     (cmp ? "Each cell: quiz score, then practice score." : (S.source === "quiz" ? "Quiz evidence" : "Practice evidence")) + " · " + method().name +
+    (S.method === "decay" ? " (newest score counts " + Math.round(S.decay * 100) + "%)" : "")) + '. Click a name or a standard for details.</p>' + legend() +
     '<div class="scroll"><table><thead><tr><th class="name">Student</th><th>Period</th>' +
     stds.map(function (c) { return '<th class="std" data-std="' + esc(c) + '" title="' + esc(stdText(c)) + '">' + esc(c) + '</th>'; }).join("") + '</tr></thead><tbody>';
   studs.forEach(function (s) {
@@ -250,6 +256,7 @@ function renderStudent() {
     h += '<div class="card"><h2>' + esc(c) + '</h2><p class="sub">' + esc(stdText(c)) + '</p>' + spark(ser) + '<table class="hist"><tbody>' +
       ser.slice().reverse().map(function (e) {
         return '<tr><td>' + esc(e.assignment_date) + '</td><td><span class="tag ' + e.source + '">' + e.source + '</span> ' + esc(e.assignment_title || e.assignment_id) +
+          (e.evidence && e.source === "habit" ? ' <span class="note">(' + esc(e.evidence) + ')</span>' : '') +
           '</td><td class="num">' + cellHTML({ v: +e.score, n: 1 }, true) + '</td></tr>' + (e.note ? '<tr><td></td><td colspan="2" class="note">' + esc(e.note) + '</td></tr>' : '');
       }).join("") + '</tbody></table>' + (skipped ? '<p class="note">' + skipped + ' practice question set(s) skipped (no evidence).</p>' : '') + '</div>';
   });
@@ -292,6 +299,9 @@ function canvasNote() {
 function render() {
   if (!D) return;
   canvasNote();
+  var hab = S.source === "habit";
+  $("method").disabled = hab; $("decay").disabled = hab;
+  if (hab) $("useCanvas").disabled = true;  // habits always use their latest weekly score
   $("decayBox").classList.toggle("hide", S.method !== "decay");
   document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.view === S.view); });
   $("main").innerHTML = S.view === "class" ? renderClass() : S.view === "student" ? renderStudent() : renderStandard();

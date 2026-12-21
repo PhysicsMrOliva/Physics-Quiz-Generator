@@ -14,8 +14,10 @@ Questions in the generator are tagged with **skills**, not standards. Each skill
 1. Edit the CSV files: on GitHub (pencil icon), in Excel or Google Sheets (save as CSV), or by asking Claude in the Physics For All project.
 2. Run `python3 tools/build.py`. It checks the list, rebuilds `standards.js` and the generator, and writes `tracker-standards.csv`.
 3. Run `node tools/check-unit.js . U8` (and any other standards-graded unit). It lists every question that refers to a skill or standard that no longer exists, and every Honors skill used in a question for all students.
-4. If the list of standards that skills use changed, paste `tracker-standards.csv` into the tracker Sheet's **Standards** tab.
-5. Commit, with a message saying what changed and why (for example: "Move E9 proportional reasoning from CL3 to CL4"). GitHub's history is the record of what each standard meant on each date.
+4. Commit and push, with a message saying what changed and why (for example: "Move E9 proportional reasoning from CL3 to CL4"). GitHub's history is the record of what each standard meant on each date.
+5. Every other teacher runs `git pull` in their project folder (or Fetch and Pull in GitHub Desktop).
+
+After that, each teacher's Mac carries the change everywhere on its next 15-minute check: the tracker's **Standards** tab (and so the Tracker app) gets the new list and wording, and each Canvas Standards assignment's name and description are updated. New standards get their Canvas column at the next **Start a unit** or the first quiz that assesses them. Nothing needs pasting by hand.
 
 ## Rules
 

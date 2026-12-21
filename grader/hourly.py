@@ -63,6 +63,51 @@ def take_scans():
     return found
 
 
+def sync_standards_tab():
+    """When the master standards list changes (for example after a git pull), update the tracker's Standards tab."""
+    import hashlib
+    src = ROOT / "standards" / "tracker-standards.csv"
+    mark = HERE / "standards_sent.txt"
+    if not src.exists():
+        return
+    h = hashlib.sha256(src.read_bytes()).hexdigest()
+    if mark.exists() and mark.read_text().strip() == h:
+        return
+    code, out = run([str(HERE / "send_to_tracker.py"), "--standards", str(src)])
+    log("standards tab: " + (out.splitlines()[-1] if out else ""))
+    if code == 0:
+        mark.write_text(h)
+
+
+def daily_habits():
+    """Once a day: score the habit standards from Canvas, post them, and send changed scores to the tracker."""
+    try:
+        settings = json.loads((HERE / "settings.json").read_text())
+    except (OSError, ValueError):
+        return
+    if not settings.get("habits_enabled", False):
+        return  # habit standards stay off until the teacher turns them on in settings.json
+    mark = HERE / "habits_day.txt"
+    today = datetime.now().strftime("%Y-%m-%d")
+    if mark.exists() and mark.read_text().strip() == today:
+        return
+    out = HERE / "habit_rows.csv"
+    if out.exists():
+        out.unlink()
+    code, msg = run([str(HERE / "canvas.py"), "habits", str(out)])
+    log("habits: " + (msg.splitlines()[-1] if msg else ""))
+    if code:
+        return  # try again next run
+    if out.exists():
+        code, msg = run([str(HERE / "send_to_tracker.py"), str(out)])
+        log("habits tracker: " + (msg.splitlines()[-1] if msg else ""))
+        if code:
+            return
+        run([str(HERE / "canvas.py"), "habits-sent", str(out)])
+        out.unlink()
+    mark.write_text(today)
+
+
 def send_ready():
     base = ROOT / "submissions"
     if not base.exists():
@@ -109,6 +154,7 @@ def main():
             n = take_scans()
             print(f"{n} scan(s) ready for grading." if n else "No new scans in the scans folder.")
             return
+        sync_standards_tab()
         send_ready()
         # use the score method chosen in the Tracker app ("Use for Canvas"); if the tracker can't be asked, keep the last one
         args = []
@@ -129,6 +175,7 @@ def main():
             for line in out.splitlines():
                 log("standards: " + line)
         take_scans()
+        daily_habits()
         code, out = run([str(HERE / "canvas.py"), "download"])
         for line in out.splitlines():
             log("download: " + line)

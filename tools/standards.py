@@ -49,6 +49,10 @@ def main():
     used = []
     for r in skills:
         if r["standard"] not in used: used.append(r["standard"])
+    # habit standards (scored from Canvas, not from questions) are always in the tracker's list
+    for s in stds:
+        if s.get("unit_type", "").strip().lower() == "habit" and s.get("status", "active") != "retired" and s["code"] not in used:
+            used.append(s["code"])
     order = [s["code"] for s in stds]
     used.sort(key=order.index)
     by = {s["code"]: s for s in stds}

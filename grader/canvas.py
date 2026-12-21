@@ -10,6 +10,9 @@
   python3 grader/canvas.py return RETURNS.csv       post marked-up PDFs as comments and set Complete/Incomplete or quiz scores
   python3 grader/canvas.py release [QUIZ_ID]        send a paper quiz's marked-up PDFs and standards to Canvas (scores go right away)
   python3 grader/canvas.py hold [QUIZ_ID]           undo a release that hasn't been sent yet
+  python3 grader/canvas.py roadmap [UNIT]           start a unit: put all its standards in the Standards group
+  python3 grader/canvas.py habits [FILE]            score the habit standards (HL1 on-time work, HL2 weekly notes) from
+                                                    Canvas over the last 4 weeks; post them; write tracker rows to FILE
   python3 grader/canvas.py roster [FILE]            save each student's name, Canvas ID and period (for scanned quizzes)
   python3 grader/canvas.py standards [--method M] [--decay W]
                                                     post current standard scores to the Standards group, using the
@@ -516,6 +519,111 @@ METHOD_NAMES = {"recent": "most recent", "average": "average", "decay": "decayin
                 "avg3": "average of last 3", "trend": "trend line", "median": "median"}
 
 
+def standards_info():
+    """The master standards list and skills list (standards/standards.csv and skills.csv in the repo)."""
+    root = HERE.parent / "standards"
+    stds, skills = {}, []
+    if (root / "standards.csv").exists():
+        for r in csv.DictReader(open(root / "standards.csv", newline="", encoding="utf-8")):
+            stds[r["code"].strip()] = r
+    if (root / "skills.csv").exists():
+        skills = list(csv.DictReader(open(root / "skills.csv", newline="", encoding="utf-8")))
+    return stds, skills
+
+
+def is_habit(code, stds):
+    return stds.get(code, {}).get("unit_type", "").strip().lower() == "habit"
+
+
+def standard_page(code, stds, skills, window_days=28):
+    """The Canvas assignment's name and description for one standard: the standard, and what it looks like (its skills)."""
+    r = stds.get(code, {})
+    name = f"{code}: {r.get('standard', '')}".strip().rstrip(":")[:250]
+    if is_habit(code, stds):
+        return name, (f"<p><b>{code}</b>: {r.get('standard', '')}</p>"
+                      f"<p>Your score is the share of this work you turned in on time over the last {window_days // 7} weeks: "
+                      "95% or more is 10, 85% or more is 8, 70% or more is 6, and below that is 5. "
+                      "Because it looks only at recent weeks, it goes up quickly when your habits improve. "
+                      "It updates every day and doesn't count toward your grade.</p>")
+    looks = [k["description"] for k in skills if k["standard"].strip() == code and k.get("description")]
+    desc = (f"<p><b>{code}</b>: {r.get('standard', '')}</p>"
+            + ("<p>What it looks like:</p><ul>" + "".join(f"<li>{x}</li>" for x in looks) + "</ul>" if looks else "")
+            + "<p>Your score here is your current level on this standard from your quizzes: 10 good, 8 developing, "
+              "6 beginning, 5 not yet. It updates after each quiz and doesn't count toward your grade.</p>")
+    return name, desc
+
+
+def ensure_standard_assignments(s, cv, st, codes):
+    """Make sure each standard has its Canvas assignment in the Standards group, and that its name and
+    description match the master standards list (so reworded standards update in Canvas too)."""
+    course = s["canvas_course_id"]
+    st.setdefault("standards", {})
+    meta = st.setdefault("standards_meta", {})
+    stds, skills = standards_info()
+    regular = {str(x).lower() for x in s.get("canvas_regular_sections", [])}
+    group_id, made = None, []
+    for pos, code in enumerate(codes, 1):
+        name, desc = standard_page(code, stds, skills, int(s.get("habits_window_days", 28)))
+        honors_only = stds.get(code, {}).get("level", "").strip().lower() == "honors"
+        if code not in st["standards"]:
+            if group_id is None:
+                gname = s.get("canvas_standards_group", "Standards")
+                groups = cv.get(f"/courses/{course}/assignment_groups", {"per_page": 100})
+                match = [g for g in groups if g["name"].strip().lower() == gname.lower()]
+                if not match:
+                    sys.exit(f'No assignment group named "{gname}" in this course. Groups: ' + ", ".join(g["name"] for g in groups))
+                group_id = match[0]["id"]
+            body = {"name": name, "description": desc, "submission_types": ["none"], "grading_type": "points",
+                    "points_possible": 10, "assignment_group_id": group_id, "omit_from_final_grade": True,
+                    "published": True, "position": pos}
+            if honors_only and regular:
+                # an Honors-only standard is shown only to the Honors periods
+                body["only_visible_to_overrides"] = True
+                body["assignment_overrides"] = [{"course_section_id": sec} for n, sec in s["canvas_sections"].items()
+                                                if n.lower() not in regular]
+            a = cv.send("POST", f"/courses/{course}/assignments", {"assignment": body})
+            st["standards"][code] = a["id"]
+            meta[code] = [name, desc]
+            save_state(st)
+            made.append(code)
+        elif meta.get(code) != [name, desc]:
+            cv.send("PUT", f'/courses/{course}/assignments/{st["standards"][code]}', {"assignment": {"name": name, "description": desc}})
+            meta[code] = [name, desc]
+            save_state(st)
+            print(f"Standards: updated the wording of {code} in Canvas.")
+    if made:
+        print("Standards: created Canvas assignments for " + ", ".join(made) + ".")
+    return made
+
+
+def cmd_roadmap(s, unit=None):
+    """Start a unit: create the Standards assignment for every standard in the unit, before any quiz,
+    so students see the unit's road map. Scores fill in as quizzes are released."""
+    stds, skills = standards_info()
+    units = sorted({k["unit"] for k in skills if k.get("unit") and k["unit"] != "All units"})
+    if not unit:
+        if not units:
+            sys.exit("No units in standards/skills.csv yet.")
+        for n, u in enumerate(units, 1):
+            print(f"  {n}. {u}")
+        pick = input("\nWhich unit is starting? Type its number (or press Return to cancel): ").strip()
+        if not pick.isdigit() or not 1 <= int(pick) <= len(units):
+            sys.exit("Cancelled.")
+        unit = units[int(pick) - 1]
+    match = [u for u in units if u.lower() == unit.lower() or u.split(". ", 1)[-1].lower() == unit.lower()]
+    if not match:
+        sys.exit(f'No unit "{unit}". Units: ' + ", ".join(units))
+    unit = match[0]
+    order = list(stds)
+    codes = {k["standard"].strip() for k in skills if k.get("unit") in (unit, "All units")}
+    codes |= {c for c in stds if is_habit(c, stds)}  # habits are part of every unit's road map
+    codes = [c for c in order if c in codes and stds[c].get("status", "active").strip().lower() != "retired"]
+    st, cv = load_state(), Canvas(s)
+    made = ensure_standard_assignments(s, cv, st, codes)
+    print(f"{unit}: {len(codes)} standards ({', '.join(codes)}). " +
+          (f"{len(made)} new in Canvas; the rest were already there." if made else "All were already in Canvas."))
+
+
 def cmd_standards(s, method=None, decay=None):
     """Post each student's current score on each standard to one Canvas assignment per standard (Standards group).
     Current = the score method chosen in the Tracker app (default: decaying average, newest score 65%), over the
@@ -546,32 +654,19 @@ def cmd_standards(s, method=None, decay=None):
     for order, uid, std, score in sorted(by_entry.values()):
         series.setdefault((uid, std), []).append(score)
     latest = {k: (None, round(METHODS[method](v, w), 1)) for k, v in series.items()}
+    st.setdefault("standards", {})
+    # keep every Standards assignment's wording in step with the master list (reworded standards update in Canvas)
+    stds, _ = standards_info()
+    known = [c for c in stds if c in st["standards"] or c in {k[1] for k in latest}]
+    known += [c for c in sorted({k[1] for k in latest} | set(st["standards"])) if c not in known]
+    if known:
+        ensure_standard_assignments(s, cv, st, known)
     if not latest:
         print("Standards: no quiz scores yet.")
         return
-    st.setdefault("standards", {})
     posted = st.setdefault("standards_posted", {})
-    text = standards_text()
-    group_id = None
-    gname = s.get("canvas_standards_group", "Standards")
     changed_total = 0
     for code in sorted({k[1] for k in latest}):
-        if code not in st["standards"]:
-            if group_id is None:
-                groups = cv.get(f"/courses/{course}/assignment_groups", {"per_page": 100})
-                match = [g for g in groups if g["name"].strip().lower() == gname.lower()]
-                if not match:
-                    sys.exit(f'No assignment group named "{gname}" in this course. Groups: ' + ", ".join(g["name"] for g in groups))
-                group_id = match[0]["id"]
-            name = f"{code}: {text.get(code, '')}".strip().rstrip(":")
-            a = cv.send("POST", f"/courses/{course}/assignments", {"assignment": {
-                "name": name[:250], "submission_types": ["none"], "grading_type": "points", "points_possible": 10,
-                "assignment_group_id": group_id, "omit_from_final_grade": True, "published": True,
-                "description": f"<p>Your current score on standard {code}, from your quizzes on it "
-                               f"(10 good, 8 developing, 6 beginning, 5 not yet). This doesn't count toward your grade.</p>"}})
-            st["standards"][code] = a["id"]
-            save_state(st)
-            print(f"Standards: created the Canvas assignment for {code}.")
         aid = st["standards"][code]
         grades = {}
         for (uid, c), (_, score) in latest.items():
@@ -586,6 +681,93 @@ def cmd_standards(s, method=None, decay=None):
             changed_total += len(grades)
     label = METHOD_NAMES[method] + (f" ({round(w * 100)}% newest)" if method == "decay" else "")
     print(f"Standards: updated {changed_total} score(s) in Canvas ({label})." if changed_total else "Standards: Canvas is up to date.")
+
+
+def habit_score(pct):
+    return 10 if pct >= 95 else 8 if pct >= 85 else 6 if pct >= 70 else 5
+
+
+def cmd_habits(s, out_csv=None):
+    """Habit standards, scored from Canvas over a recent window (default 28 days), report-only:
+    HL1 = share of practice/homework (the worksheets group) turned in on time; HL2 = the same for weekly notes
+    assignments (titles containing "Notes", or habits_notes_match). Posts to the Standards group and writes
+    tracker rows (one per student, habit and week; a changed score that week is sent as a correction)."""
+    st, cv = load_state(), Canvas(s)
+    course = s["canvas_course_id"]
+    days = int(s.get("habits_window_days", 28))
+    match = s.get("habits_notes_match", "Notes").lower()
+    work_group = s.get("canvas_assignment_group", "Homework/Classwork").lower()
+    stds, skills = standards_info()
+    habit_codes = [c for c in stds if is_habit(c, stds) and stds[c].get("status", "active") != "retired"]
+    if not habit_codes:
+        print("Habits: no habit standards in the master list.")
+        return
+    now = datetime.now(timezone.utc)
+    start = (now - __import__("datetime").timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    nows = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    groups = {g["id"]: g["name"].strip().lower() for g in cv.get(f"/courses/{course}/assignment_groups", {"per_page": 100})}
+    kinds = {}
+    for a in cv.get(f"/courses/{course}/assignments", {"per_page": 100}):
+        if not a.get("published"):
+            continue
+        if match and match in a.get("name", "").lower():
+            kinds[a["id"]] = "HL2"
+        elif groups.get(a.get("assignment_group_id")) == work_group:
+            kinds[a["id"]] = "HL1"
+    tally = {}  # (uid, code) -> [on time, counted]
+    for aid, code in kinds.items():
+        if code not in habit_codes:
+            continue
+        for sub in cv.get(f"/courses/{course}/assignments/{aid}/submissions", {"per_page": 100}):
+            due = sub.get("cached_due_date")
+            if not due or due > nows or due < start or sub.get("excused"):
+                continue  # not due yet, outside the window, or excused
+            t = tally.setdefault((sub["user_id"], code), [0, 0])
+            t[1] += 1
+            if sub.get("submitted_at") and not sub.get("late"):
+                t[0] += 1
+    names = {}
+    for pname, sec in s["canvas_sections"].items():
+        for e in cv.get(f"/sections/{sec}/enrollments", {"type[]": "StudentEnrollment", "include[]": "user", "per_page": 100}):
+            names[e["user_id"]] = ((e.get("user") or {}).get("name", ""), re.sub(r"\s*period\s*$", "", pname, flags=re.I))
+    scores = {k: (habit_score(100 * v[0] / v[1]), v) for k, v in tally.items() if v[1] and k[0] in names}
+    # Canvas: one report-only column per habit, in the Standards group
+    ensure_standard_assignments(s, cv, st, habit_codes)
+    posted = st.setdefault("standards_posted", {})
+    changed = 0
+    for code in habit_codes:
+        grades = {f"grade_data[{uid}][posted_grade]": f"{sc:g}" for (uid, c), (sc, _) in scores.items()
+                  if c == code and posted.get(f"{code}:{uid}") != sc}
+        if grades:
+            cv.send("POST", f'/courses/{course}/assignments/{st["standards"][code]}/submissions/update_grades', form=grades)
+            for kname, v in grades.items():
+                posted[f'{code}:{kname.split("[")[1].rstrip("]")}'] = float(v)
+            changed += len(grades)
+    save_state(st)
+    # tracker rows: one per student, habit and week
+    iso = now.isocalendar()
+    week = f"{iso[0]}W{iso[1]:02d}"
+    sent = st.setdefault("habits_sent", {})
+    rows = []
+    for (uid, code), (sc, (ok, n)) in sorted(scores.items()):
+        eid = f"HAB-{week}-{uid}-{code}"
+        if sent.get(eid) == sc:
+            continue
+        name, period = names[uid]
+        rows.append({"entry_id": eid, "graded_on": now.strftime("%Y-%m-%d"), "assignment_date": now.strftime("%Y-%m-%d"),
+                     "teacher": s.get("teacher_name", ""), "course": "Physics", "period": period, "assignment_id": f"HABITS-{week}",
+                     "assignment_title": f"Habits, week {iso[1]}", "type": "habit", "student_name": name, "canvas_user_id": uid,
+                     "code": "", "seat": "", "standard": code, "score": sc,
+                     "level": "Good" if sc >= 9 else "Developing" if sc >= 7 else "Beginning" if sc >= 5.5 else "No understanding",
+                     "questions_scored": n, "questions_skipped": n - ok,
+                     "evidence": f"{ok} of {n} on time in the last {days} days", "status": "correction" if eid in sent else "scored", "note": ""})
+    if rows and out_csv:
+        with open(out_csv, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+    print(f"Habits: {len(scores)} score(s) from the last {days} days; {changed} updated in Canvas; {len(rows)} tracker row(s).")
+    return rows
 
 
 def cmd_return(s, file):
@@ -699,6 +881,16 @@ def main(argv):
         save_state(st)
         print(f"{argv[1]}: " + ("held again. Its marked-up PDFs and standards wait until you release it." if cmd == "hold"
               else "released. Its marked-up PDFs and standards go to Canvas on the Mac's next check (within 15 minutes)."))
+    elif cmd == "roadmap":
+        cmd_roadmap(load_settings(), " ".join(argv[1:]) or None)
+    elif cmd == "habits":
+        cmd_habits(load_settings(), argv[1] if len(argv) > 1 else None)
+    elif cmd == "habits-sent":
+        # called by the Mac job after the tracker accepted the habit rows
+        st = load_state()
+        for r in csv.DictReader(open(argv[1], newline="", encoding="utf-8")):
+            st.setdefault("habits_sent", {})[r["entry_id"]] = float(r["score"])
+        save_state(st)
     elif cmd == "roster":
         cmd_roster(load_settings(), argv[1] if len(argv) > 1 else None)
     elif cmd == "standards":

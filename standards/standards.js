@@ -3,6 +3,22 @@
 QB.setStandards({
  "standards": [
   {
+   "code": "HL1",
+   "standard": "Complete practice and homework on time",
+   "unit": "Habits of a Learner",
+   "level": "All",
+   "unit_type": "Habit",
+   "status": "active"
+  },
+  {
+   "code": "HL2",
+   "standard": "Take notes in class and turn in notebook pages each week",
+   "unit": "Habits of a Learner",
+   "level": "All",
+   "unit_type": "Habit",
+   "status": "active"
+  },
+  {
    "code": "SM1",
    "standard": "Use metric prefixes to describe scale appropriately",
    "unit": "0. Science & Math Toolkit",
@@ -212,7 +228,7 @@ QB.setStandards({
   },
   {
    "code": "CL2",
-   "standard": "Diagram energy transformations using bar charts",
+   "standard": "Represent energy with bar charts (LOL diagrams), and identify whether and why a system's total energy changes",
    "unit": "5. Conservation Laws",
    "level": "All",
    "unit_type": "Core",

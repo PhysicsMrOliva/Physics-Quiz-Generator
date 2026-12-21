@@ -24,3 +24,6 @@ scans/
 
 # Last Canvas score method from the Tracker app
 grader/canvas_method.json
+grader/standards_sent.txt
+grader/habit_rows.csv
+grader/habits_day.txt

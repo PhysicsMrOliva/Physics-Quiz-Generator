@@ -1,4 +1,6 @@
 code,standard,unit,level,unit_type,status
+HL1,Complete practice and homework on time,Habits of a Learner,All,Habit,active
+HL2,Take notes in class and turn in notebook pages each week,Habits of a Learner,All,Habit,active
 SM1,Use metric prefixes to describe scale appropriately,0. Science & Math Toolkit,All,Core,active
 SM2,Convert one unit of measurement to another by using conversion factors and dimensional analysis,0. Science & Math Toolkit,All,Core,active
 SM3,"Select appropriate measuring devices, consider accuracy of measuring devices and significant figures, and maximize range of data",0. Science & Math Toolkit,All,Core,active
@@ -25,7 +27,7 @@ CM2,Apply circular motion principles when gravity is a centripetal force,4. Circ
 CM3h,"Use Newton's Universal Law of Gravitation to calculate gravitational forces, surface gravity on celestial bodies, and orbital periods (including geosynchronous orbit)",4. Circular Motion & Gravity,Honors,Core,active
 CM4h,"Apply circular motion and gravitation to solve complex, multistage problems (e.g., vertical circles, banked curves, satellites)",4. Circular Motion & Gravity,Honors,Core,active
 CL1,Use the Law of Conservation of Momentum to solve problems involving collisions and explosions,5. Conservation Laws,All,Core,active
-CL2,Diagram energy transformations using bar charts,5. Conservation Laws,All,Core,active
+CL2,"Represent energy with bar charts (LOL diagrams), and identify whether and why a system's total energy changes",5. Conservation Laws,All,Core,active
 CL3,Use the Law of Conservation of Energy to solve problems involving transformations of energy,5. Conservation Laws,All,Core,active
 CL4,"Calculate the work done by a force and the power delivered, and relate work to changes in energy",5. Conservation Laws,All,Core,active
 CL5,"Use impulse to relate force, time, and change in momentum",5. Conservation Laws,All,Core,active
