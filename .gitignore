@@ -21,3 +21,6 @@ assignments/TEST-*.json
 
 # Scanned quizzes waiting to be taken in (student work)
 scans/
+
+# Last Canvas score method from the Tracker app
+grader/canvas_method.json

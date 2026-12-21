@@ -11,7 +11,9 @@
   python3 grader/canvas.py release [QUIZ_ID]        send a paper quiz's marked-up PDFs and standards to Canvas (scores go right away)
   python3 grader/canvas.py hold [QUIZ_ID]           undo a release that hasn't been sent yet
   python3 grader/canvas.py roster [FILE]            save each student's name, Canvas ID and period (for scanned quizzes)
-  python3 grader/canvas.py standards                post current standard scores (most recent quiz) to the Standards group
+  python3 grader/canvas.py standards [--method M] [--decay W]
+                                                    post current standard scores to the Standards group, using the
+                                                    method chosen in the Tracker app (the Mac job passes it in)
 
 Reads canvas_url, canvas_token, canvas_course_id and canvas_sections from settings.json (never commit it).
 Keeps its own record in canvas_state.json next to this script (also git-ignored).
@@ -468,13 +470,64 @@ def standards_text():
     return out
 
 
-def cmd_standards(s):
+# Score methods: the same rules as the Tracker app (tracker/App.html). Scores are oldest first.
+def _avg(s):
+    return sum(s) / len(s)
+
+
+def _trend(s):
+    # Marzano's power law: fit score = a*n^b through the scores in order and read it at the latest one
+    if len(s) < 3:
+        return _avg(s)
+    import math
+    n = len(s)
+    xs = [math.log(i + 1) for i in range(n)]
+    ys = [math.log(v) for v in s]
+    sx, sy = sum(xs), sum(ys)
+    sxx, sxy = sum(x * x for x in xs), sum(x * y for x, y in zip(xs, ys))
+    b = (n * sxy - sx * sy) / (n * sxx - sx * sx)
+    a = (sy - b * sx) / n
+    return min(10.0, max(5.0, math.exp(a + b * math.log(n))))
+
+
+def _median(s):
+    t = sorted(s)
+    m = len(t) // 2
+    return t[m] if len(t) % 2 else (t[m - 1] + t[m]) / 2
+
+
+def _decay(s, w):
+    d = s[0]
+    for x in s[1:]:
+        d = w * x + (1 - w) * d
+    return d
+
+
+METHODS = {
+    "recent": lambda s, w: s[-1],
+    "average": lambda s, w: _avg(s),
+    "decay": _decay,
+    "high2": lambda s, w: max(s[-2:]),
+    "avg3": lambda s, w: _avg(s[-3:]),
+    "trend": lambda s, w: _trend(s),
+    "median": lambda s, w: _median(s),
+}
+METHOD_NAMES = {"recent": "most recent", "average": "average", "decay": "decaying average", "high2": "highest of last 2",
+                "avg3": "average of last 3", "trend": "trend line", "median": "median"}
+
+
+def cmd_standards(s, method=None, decay=None):
     """Post each student's current score on each standard to one Canvas assignment per standard (Standards group).
-    Current = the most recent quiz (assessment) score, from the batches this Mac has already sent to the tracker.
+    Current = the score method chosen in the Tracker app (default: decaying average, newest score 65%), over the
+    student's quiz (assessment) scores, from the batches this Mac has already returned to Canvas.
     These assignments are set to not count toward the final grade."""
     st, cv = load_state(), Canvas(s)
     course = s["canvas_course_id"]
-    latest = {}  # (canvas_user_id, standard) -> (order key, score)
+    method = method or s.get("canvas_standards_method", "decay")
+    if method not in METHODS:
+        sys.exit(f'Unknown score method "{method}". Use one of: {", ".join(METHODS)}.')
+    w = float(decay if decay is not None else s.get("canvas_decay_weight", 0.65))
+    by_entry = {}  # entry_id -> (order, uid, standard, score); a later correction replaces an earlier row
     for f in sorted(SUBMISSIONS.glob("*/*/*tracker entries.csv")):
         if not (f.parent / "sent.txt").exists():
             continue
@@ -486,9 +539,13 @@ def cmd_standards(s):
             except (ValueError, KeyError):
                 continue
             order = (r.get("assignment_date", ""), r.get("graded_on", ""), str(f.parent))
-            k = (uid, r["standard"].strip())
-            if k not in latest or order >= latest[k][0]:
-                latest[k] = (order, score)
+            eid = r.get("entry_id") or f"{uid}|{r['standard']}|{order}"
+            if eid not in by_entry or order >= by_entry[eid][0]:
+                by_entry[eid] = (order, uid, r["standard"].strip(), score)
+    series = {}
+    for order, uid, std, score in sorted(by_entry.values()):
+        series.setdefault((uid, std), []).append(score)
+    latest = {k: (None, round(METHODS[method](v, w), 1)) for k, v in series.items()}
     if not latest:
         print("Standards: no quiz scores yet.")
         return
@@ -510,7 +567,7 @@ def cmd_standards(s):
             a = cv.send("POST", f"/courses/{course}/assignments", {"assignment": {
                 "name": name[:250], "submission_types": ["none"], "grading_type": "points", "points_possible": 10,
                 "assignment_group_id": group_id, "omit_from_final_grade": True, "published": True,
-                "description": f"<p>Your current score on standard {code}, from your most recent quiz on it "
+                "description": f"<p>Your current score on standard {code}, from your quizzes on it "
                                f"(10 good, 8 developing, 6 beginning, 5 not yet). This doesn't count toward your grade.</p>"}})
             st["standards"][code] = a["id"]
             save_state(st)
@@ -527,7 +584,8 @@ def cmd_standards(s):
                 posted[f"{code}:{uid}"] = float(grades[kname])
             save_state(st)
             changed_total += len(grades)
-    print(f"Standards: updated {changed_total} score(s) in Canvas." if changed_total else "Standards: Canvas is up to date.")
+    label = METHOD_NAMES[method] + (f" ({round(w * 100)}% newest)" if method == "decay" else "")
+    print(f"Standards: updated {changed_total} score(s) in Canvas ({label})." if changed_total else "Standards: Canvas is up to date.")
 
 
 def cmd_return(s, file):
@@ -644,7 +702,10 @@ def main(argv):
     elif cmd == "roster":
         cmd_roster(load_settings(), argv[1] if len(argv) > 1 else None)
     elif cmd == "standards":
-        cmd_standards(load_settings())
+        args = argv[1:]
+        opt = lambda name: args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else None
+        d = opt("--decay")
+        cmd_standards(load_settings(), opt("--method"), float(d) if d else None)
     elif cmd == "return" and len(argv) == 2:
         cmd_return(load_settings(), argv[1])
     else:

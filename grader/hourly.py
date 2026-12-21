@@ -12,7 +12,7 @@
 Claude grades the downloaded folders in between (a scheduled task) and writes ready.txt when done.
 Everything is logged to grader/hourly.log. Tokens never leave this Mac.
 """
-import csv, shutil, subprocess, sys, time
+import csv, json, shutil, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
@@ -110,7 +110,21 @@ def main():
             print(f"{n} scan(s) ready for grading." if n else "No new scans in the scans folder.")
             return
         send_ready()
-        code, out = run([str(HERE / "canvas.py"), "standards"])
+        # use the score method chosen in the Tracker app ("Use for Canvas"); if the tracker can't be asked, keep the last one
+        args = []
+        code, out = run([str(HERE / "send_to_tracker.py"), "--canvas-method"])
+        try:
+            m = json.loads(out.strip().splitlines()[-1]) if code == 0 else None
+        except (ValueError, IndexError):
+            m = None
+        cache = HERE / "canvas_method.json"
+        if m and m.get("method"):
+            cache.write_text(json.dumps(m))
+        elif cache.exists():
+            m = json.loads(cache.read_text())
+        if m and m.get("method"):
+            args = ["--method", m["method"], "--decay", str(m.get("decay", 0.65))]
+        code, out = run([str(HERE / "canvas.py"), "standards", *args])
         if out and "up to date" not in out and "no quiz scores" not in out:
             for line in out.splitlines():
                 log("standards: " + line)

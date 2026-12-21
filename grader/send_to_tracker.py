@@ -5,6 +5,7 @@ Usage:
   python3 send_to_tracker.py "1st U8-P1 tracker entries.csv" ["1st U8-P1 skill entries.csv"]
   python3 send_to_tracker.py --test        sign in (first time) and check the tracker answers
   python3 send_to_tracker.py --sign-out    forget the saved Google sign-in
+  python3 send_to_tracker.py --canvas-method   print the score method chosen in the Tracker app for Canvas
 
 Reads tracker_url and tracker_code from settings.json next to this script (never commit
 settings.json to GitHub). Safe to run twice: rows already in the tracker are skipped.
@@ -93,6 +94,12 @@ def main(argv):
     s = load_settings()
     if argv[0] == "--test":
         test(s); return
+    if argv[0] == "--canvas-method":
+        # which score method this teacher chose in the Tracker app for the Canvas Standards assignments
+        res = post(s["tracker_url"], {"code": s["tracker_code"], "action": "canvas_method"}, auth_headers(s))
+        if not res.get("ok"):
+            print("Stopped:", res.get("error")); sys.exit(1)
+        print(json.dumps(res.get("canvas_method") or {})); return
     headers = auth_headers(s)
     entries, skills = [], []
     for path in argv:

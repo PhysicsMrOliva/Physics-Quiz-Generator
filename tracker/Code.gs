@@ -10,8 +10,11 @@
  *    Every request must carry that teacher's access code. Codes are stored (hashed) in the
  *    script's private properties, never in the sheet.
  *  - Only ADDS rows to Entries and Skill entries (and new students to Students). It never
- *    returns or deletes data. A "correction" row marks the earlier rows for the same
- *    entry_id as "replaced".
+ *    deletes data. A "correction" row marks the earlier rows for the same entry_id as "replaced".
+ *  - Opening the web app URL with ?app shows the Tracker app. Only signed-in St. Ignatius
+ *    accounts reach it, and it shows data only to a teacher whose email is registered
+ *    (Physics tracker > Set teacher email), and then only that teacher's own classes.
+ *    The spreadsheet's owner can look at any teacher's classes.
  *
  * Setup: see the "Standards tracker setup guide". Deploy > New deployment > Web app,
  * Execute as: Me, Who has access: Anyone. Paste the web app URL into each teacher's settings file.
@@ -31,7 +34,9 @@ function onOpen() {
     .addItem("Add teacher…", "menuAddTeacher")
     .addItem("Remove teacher…", "menuRemoveTeacher")
     .addItem("List teachers", "menuListTeachers")
+    .addItem("Set teacher email (for the Tracker app)…", "menuSetTeacherEmail")
     .addSeparator()
+    .addItem("Open the Tracker app", "menuOpenApp")
     .addItem("Check setup", "menuCheckSetup")
     .addToUi();
 }
@@ -65,6 +70,29 @@ function menuListTeachers() {
   SpreadsheetApp.getUi().alert("Teachers", list.length ? list.map(function (t) {
     return t.name + "  (sections: " + (t.sections.length ? t.sections.join(", ") : "any") + "; added " + t.added + ")";
   }).join("\n") : "No teachers yet. Use Physics tracker > Add teacher.", SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function menuSetTeacherEmail() {
+  var ui = SpreadsheetApp.getUi();
+  var n = ui.prompt("Set teacher email", "Teacher's name, exactly as listed in List teachers:", ui.ButtonSet.OK_CANCEL);
+  if (n.getSelectedButton() !== ui.Button.OK) return;
+  var name = n.getResponseText().trim();
+  var t = listTeachers_().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0];
+  if (!t) { ui.alert("No teacher with that name. Use List teachers to check the spelling."); return; }
+  var e = ui.prompt("Set teacher email", "Their @siprep.org email. They'll sign in to the Tracker app with it:", ui.ButtonSet.OK_CANCEL);
+  if (e.getSelectedButton() !== ui.Button.OK) return;
+  var email = e.getResponseText().trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { ui.alert("That doesn't look like an email address."); return; }
+  PropertiesService.getScriptProperties().setProperty("e_" + email, t.name);
+  ui.alert(t.name + " can now open the Tracker app as " + email + ".");
+}
+
+function menuOpenApp() {
+  // ScriptApp.getService().getUrl() can return an address that isn't the live deployment, so point to the real one.
+  SpreadsheetApp.getUi().alert("Tracker app",
+    "In Apps Script, open Deploy > Manage deployments and copy the Web app URL of the active deployment " +
+    "(the same address as tracker_url in the grader settings). Add ?app to the end, open it, and bookmark it.",
+    SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
 function menuCheckSetup() {
@@ -118,13 +146,94 @@ function teacherForCode_(code) {
 }
 
 /* ---------------- web app ---------------- */
-function doGet() { return json_({ ok: true, service: "physics-tracker", version: VERSION }); }
+function doGet(e) {
+  if (e && e.parameter && "app" in e.parameter) {
+    return HtmlService.createHtmlOutputFromFile("App").setTitle("Physics standards tracker")
+      .addMetaTag("viewport", "width=device-width, initial-scale=1");
+  }
+  return json_({ ok: true, service: "physics-tracker", version: VERSION });
+}
+
+/* ---------------- Tracker app (teachers) ---------------- */
+// Who is looking: a registered teacher sees only their own rows; the sheet's owner may pick any teacher.
+function appViewer_() {
+  var email = String(Session.getActiveUser().getEmail() || "").toLowerCase();
+  if (!email) return { email: "", error: "Sign in with your St. Ignatius Google account to use the Tracker app." };
+  var owner = String(Session.getEffectiveUser().getEmail() || "").toLowerCase();
+  var name = PropertiesService.getScriptProperties().getProperty("e_" + email);
+  var teachers = listTeachers_().map(function (t) { return t.name; });
+  if (email === owner) return { email: email, teacher: name || teachers[0] || "", teachers: teachers, owner: true };
+  if (name && teachers.indexOf(name) >= 0) return { email: email, teacher: name, teachers: [name], owner: false };
+  return { email: email, error: "This account (" + email + ") isn't set up for the Tracker app. Ask the tracker's owner to add your email (Physics tracker > Set teacher email)." };
+}
+
+function readTab_(name) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!sh || sh.getLastRow() < 2) return { head: [], rows: [] };
+  var v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+  return { head: v[0].map(function (h) { return String(h).trim(); }), rows: v.slice(1) };
+}
+
+var METHOD_IDS = ["recent", "average", "decay", "high2", "avg3", "trend", "median"];
+function canvasMethod_(teacherName) {
+  var v = PropertiesService.getScriptProperties().getProperty("m_" + lc_(teacherName));
+  try { var m = JSON.parse(v); if (m && METHOD_IDS.indexOf(m.method) >= 0) return m; } catch (e) {}
+  return { method: "decay", decay: 0.65, set_by: "", set_on: "" };  // default until a teacher chooses
+}
+
+// Called by the app's "Use for Canvas" button: a teacher sets the method for their own Canvas Standards scores.
+function setCanvasMethod(teacherName, method, decay) {
+  var who = appViewer_();
+  if (who.error) return { error: who.error };
+  var teacher = who.owner && teacherName ? teacherName : who.teacher;
+  if (!who.owner && teacherName && teacherName !== who.teacher) return { error: "You can only change your own Canvas method." };
+  if (METHOD_IDS.indexOf(method) < 0) return { error: "Unknown method." };
+  decay = Math.min(0.9, Math.max(0.5, Number(decay) || 0.65));
+  var m = { method: method, decay: decay, set_by: who.email, set_on: new Date().toISOString().slice(0, 10) };
+  PropertiesService.getScriptProperties().setProperty("m_" + lc_(teacher), JSON.stringify(m));
+  return { ok: true, canvas_method: m };
+}
+
+// Called by the app page. Returns only the chosen teacher's rows, and never access codes.
+function getAppData(teacherName) {
+  var who = appViewer_();
+  if (who.error) return { error: who.error };
+  if (!who.owner && teacherName && teacherName !== who.teacher) return { error: "You can only see your own classes." };
+  var teacher = who.owner && teacherName ? teacherName : who.teacher;
+  var keep = ["assignment_date", "graded_on", "period", "assignment_id", "assignment_title", "type", "student_name",
+              "standard", "score", "questions_scored", "questions_skipped", "status", "note"];
+  var out = [];
+  [["Entries", "quiz"], [PRACTICE_TAB, "practice"]].forEach(function (src) {
+    var tab = readTab_(src[0]);
+    var ix = {}; tab.head.forEach(function (h, i) { ix[h] = i; });
+    if (ix.teacher === undefined) return;
+    tab.rows.forEach(function (r) {
+      if (lc_(r[ix.teacher]) !== lc_(teacher)) return;
+      var st = lc_(r[ix.status]);
+      if (st !== "scored" && st !== "correction" && st !== "skipped") return; // "replaced" rows are history
+      var o = { source: src[1] };
+      keep.forEach(function (k) {
+        var v = ix[k] === undefined ? "" : r[ix[k]];
+        o[k] = v instanceof Date ? Utilities.formatDate(v, "America/Los_Angeles", "yyyy-MM-dd") : v;
+      });
+      out.push(o);
+    });
+  });
+  var stds = readTab_("Standards").rows.filter(function (r) { return String(r[0]).trim(); })
+    .map(function (r) { return { code: String(r[0]).trim(), text: String(r[1] || ""), level: String(r[2] || "") }; });
+  var students = readTab_("Students").rows.filter(function (r) { return lc_(r[1]) === lc_(teacher); })
+    .map(function (r) { return { name: String(r[0]), period: String(r[2]) }; });
+  return { teacher: teacher, teachers: who.teachers, owner: who.owner, email: who.email, canvas_method: canvasMethod_(teacher),
+           entries: out, standards: stds, students: students, version: VERSION };
+}
 
 function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "Request body is not JSON." }); }
   var teacher = teacherForCode_(body.code);
   if (!teacher) return json_({ ok: false, error: "Access code not recognized." });
+  // The grader asks which score method this teacher chose for the Canvas Standards assignments.
+  if (body.action === "canvas_method") return json_({ ok: true, teacher: teacher.name, canvas_method: canvasMethod_(teacher.name) });
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return json_({ ok: false, error: "Tracker is busy. Try again in a minute." });
   try {

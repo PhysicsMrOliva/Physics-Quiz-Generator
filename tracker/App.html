@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --ink: #1d2433; --muted: #5f6b7a; --line: #e3e7ed; --bg: #f6f7f9; --card: #fff; --accent: #2457c5;
+    --good: #2e7d4f; --good-bg: #e3f3e8; --dev: #8a6100; --dev-bg: #fdf1d4;
+    --beg: #b4531a; --beg-bg: #fde4d3; --none: #b3261e; --none-bg: #fadad7; --empty: #f1f3f6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 12px 20px; position: sticky; top: 0; z-index: 5; }
+  h1 { font-size: 17px; margin: 0 0 10px; font-weight: 650; }
+  h1 small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 8px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+  .controls label { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; gap: 3px; }
+  select, button { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid #cdd3dc; border-radius: 6px; background: #fff; color: var(--ink); }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .tabs { display: flex; gap: 4px; margin-top: 12px; }
+  .tabs button { border: none; background: none; padding: 6px 12px; border-radius: 6px; color: var(--muted); font-weight: 550; }
+  .tabs button.on { background: #e8eefb; color: var(--accent); }
+  main { padding: 16px 20px 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 4px; }
+  .card p.sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  th, td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; background: var(--card); position: sticky; top: 0; }
+  th.std { cursor: pointer; }
+  th.std:hover { color: var(--accent); }
+  td.name, th.name { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
+  td.name a { color: var(--ink); text-decoration: none; font-weight: 550; cursor: pointer; }
+  td.name a:hover { color: var(--accent); text-decoration: underline; }
+  td.per { color: var(--muted); font-size: 12px; }
+  .cell { display: inline-block; min-width: 44px; padding: 3px 6px; border-radius: 5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cell small { display: block; font-size: 10px; font-weight: 400; opacity: .75; }
+  .pair { display: inline-flex; gap: 3px; }
+  .lv-good { background: var(--good-bg); color: var(--good); }
+  .lv-dev { background: var(--dev-bg); color: var(--dev); }
+  .lv-beg { background: var(--beg-bg); color: var(--beg); }
+  .lv-none { background: var(--none-bg); color: var(--none); }
+  .lv-empty { background: var(--empty); color: #a3acb8; font-weight: 400; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .hist { width: 100%; font-size: 12px; }
+  .hist td { text-align: left; padding: 4px 6px; }
+  .hist td.num { text-align: right; }
+  .note { color: var(--muted); font-size: 12px; white-space: normal; text-align: left; }
+  .tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #eef1f5; color: var(--muted); }
+  .tag.quiz { background: #e8eefb; color: var(--accent); }
+  .bars { display: flex; gap: 10px; align-items: end; height: 120px; margin: 8px 0 4px; }
+  .bars div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; font-size: 12px; }
+  .bars i { display: block; width: 100%; border-radius: 4px 4px 0 0; min-height: 2px; }
+  .bars b { margin-bottom: 3px; }
+  .bars span { color: var(--muted); font-size: 11px; margin-top: 4px; text-align: center; }
+  .msg { padding: 40px; text-align: center; color: var(--muted); }
+  .err { color: var(--none); }
+  .hide { display: none !important; }
+  .canvasnote { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .canvasnote b { color: var(--ink); font-weight: 600; }
+  .canvasnote .diff { color: var(--dev); }
+  .methods td:first-child, .methods th:first-child { text-align: left; }
+  .methods td.cur { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 5px; }
+  @media print { header .controls, .tabs { display: none; } body { background: #fff; } .card { border: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Physics standards tracker <small id="who"></small></h1>
+  <div class="controls">
+    <label id="teacherBox" class="hide">Teacher <select id="teacher"></select></label>
+    <label>Period <select id="period"></select></label>
+    <label>Evidence <select id="source">
+      <option value="quiz">Quizzes</option>
+      <option value="practice">Practice</option>
+      <option value="compare">Quiz vs practice</option>
+    </select></label>
+    <label>Score method <select id="method"></select></label>
+    <label id="decayBox">Newest score counts <select id="decay"></select></label>
+    <button id="useCanvas" title="Canvas Standards assignments will use this score method">Use for Canvas</button>
+    <button id="csv" title="Download the class view as a spreadsheet file">Download</button>
+  </div>
+  <div id="canvasNote" class="canvasnote"></div>
+  <div class="tabs">
+    <button data-view="class" class="on">Class</button>
+    <button data-view="student">Student</button>
+    <button data-view="standard">Standard</button>
+  </div>
+</header>
+<main id="main"><div class="msg">Loading…</div></main>
+
+<script>
+/* ---------- scoring methods (the same rules can move into the full dashboard later) ---------- */
+var METHODS = [
+  { id: "recent", name: "Most recent", f: function (s) { return s[s.length - 1]; } },
+  { id: "average", name: "Average", f: function (s) { return s.reduce(function (a, b) { return a + b; }, 0) / s.length; } },
+  { id: "decay", name: "Decaying average", f: function (s, w) { return s.reduce(function (d, x, i) { return i ? w * x + (1 - w) * d : x; }, 0); } },
+  { id: "high2", name: "Highest of last 2", f: function (s) { return Math.max.apply(null, s.slice(-2)); } },
+  { id: "avg3", name: "Average of last 3", f: function (s) { var t = s.slice(-3); return t.reduce(function (a, b) { return a + b; }, 0) / t.length; } },
+  { id: "trend", name: "Trend line (power law)", f: function (s) {
+      // Marzano's power law: fit score = a·n^b through the scores in order and read it at the latest one
+      if (s.length < 3) return s.reduce(function (a, b) { return a + b; }, 0) / s.length;
+      var n = s.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+      s.forEach(function (y, i) { var x = Math.log(i + 1), ly = Math.log(y); sx += x; sy += ly; sxx += x * x; sxy += x * ly; });
+      var b = (n * sxy - sx * sy) / (n * sxx - sx * sx), a = (sy - b * sx) / n;
+      return Math.min(10, Math.max(5, Math.exp(a + b * Math.log(n))));
+    } },
+  { id: "median", name: "Median", f: function (s) { var t = s.slice().sort(function (a, b) { return a - b; }), m = t.length >> 1;
+      return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; } }
+];
+var LEVELS = [
+  { cls: "lv-good", name: "Good", min: 9, color: "#2e7d4f" },
+  { cls: "lv-dev", name: "Developing", min: 7, color: "#c08a1a" },
+  { cls: "lv-beg", name: "Beginning", min: 5.5, color: "#d2733a" },
+  { cls: "lv-none", name: "No understanding", min: -1, color: "#c9443b" }
+];
+function level(x) { for (var i = 0; i < LEVELS.length; i++) if (x >= LEVELS[i].min) return LEVELS[i]; }
+
+/* ---------- state ---------- */
+var D = null, S = { view: "class", student: null, standard: null, method: "decay", decay: 0.65, source: "quiz", period: "" };
+var $ = function (id) { return document.getElementById(id); };
+function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function fmt(x) { return x == null ? "" : (Math.round(x * 10) / 10).toFixed(1); }
+function method() { return METHODS.filter(function (m) { return m.id === S.method; })[0]; }
+
+/* scores for one student and standard, oldest first; skipped practice is evidence of nothing */
+function series(name, std, source) {
+  return D.entries.filter(function (e) {
+    return e.student_name === name && e.standard === std && e.source === source && e.status !== "skipped" && e.score !== "" && !isNaN(+e.score);
+  }).sort(function (a, b) { return (a.assignment_date + a.graded_on).localeCompare(b.assignment_date + b.graded_on); });
+}
+function value(name, std, source, m) {
+  var s = series(name, std, source).map(function (e) { return +e.score; });
+  return s.length ? { v: (m || method()).f(s, S.decay), n: s.length } : null;
+}
+
+/* ---------- data loading ---------- */
+function load(teacher) {
+  $("main").innerHTML = '<div class="msg">Loading…</div>';
+  google.script.run.withSuccessHandler(function (d) {
+    if (d.error) { $("main").innerHTML = '<div class="msg err">' + esc(d.error) + '</div>'; return; }
+    D = d;
+    if (!S.methodChosen && d.canvas_method) { S.method = d.canvas_method.method; S.decay = d.canvas_method.decay; }
+    setup(); render();
+  }).withFailureHandler(function (e) {
+    $("main").innerHTML = '<div class="msg err">Couldn\'t load the tracker: ' + esc(e.message || e) + '</div>';
+  }).getAppData(teacher || "");
+}
+function periods() {
+  var p = {};
+  D.students.forEach(function (s) { if (s.period) p[s.period] = 1; });
+  D.entries.forEach(function (e) { if (e.period) p[e.period] = 1; });
+  return Object.keys(p).sort(function (a, b) { return parseInt(a) - parseInt(b) || a.localeCompare(b); });
+}
+function students() {
+  var seen = {}, out = [];
+  D.students.concat(D.entries.map(function (e) { return { name: e.student_name, period: e.period }; })).forEach(function (s) {
+    var k = s.name + "|" + s.period;
+    if (!seen[k] && s.name && (!S.period || s.period === S.period)) { seen[k] = 1; out.push(s); }
+  });
+  return out.sort(function (a, b) { return a.name.split(" ").slice(-1)[0].localeCompare(b.name.split(" ").slice(-1)[0]) || a.name.localeCompare(b.name); });
+}
+function standardsUsed() {
+  var used = {}; D.entries.forEach(function (e) { used[e.standard] = 1; });
+  var order = D.standards.map(function (s) { return s.code; }).filter(function (c) { return used[c]; });
+  Object.keys(used).forEach(function (c) { if (order.indexOf(c) < 0) order.push(c); });
+  return order;
+}
+function stdText(c) { var s = D.standards.filter(function (x) { return x.code === c; })[0]; return s ? s.text : ""; }
+
+function setup() {
+  $("who").textContent = D.teacher + (D.owner ? " · owner view" : "") + " · signed in as " + D.email;
+  if (D.owner && D.teachers.length > 1) {
+    $("teacherBox").classList.remove("hide");
+    $("teacher").innerHTML = D.teachers.map(function (t) { return '<option' + (t === D.teacher ? " selected" : "") + '>' + esc(t) + '</option>'; }).join("");
+  }
+  $("period").innerHTML = '<option value="">All periods</option>' + periods().map(function (p) { return '<option>' + esc(p) + '</option>'; }).join("");
+  $("period").value = S.period;
+  $("method").innerHTML = METHODS.map(function (m) { return '<option value="' + m.id + '">' + m.name + '</option>'; }).join("");
+  $("method").value = S.method;
+  var w = []; for (var i = 50; i <= 90; i += 5) w.push('<option value="' + i / 100 + '">' + i + '%</option>');
+  $("decay").innerHTML = w.join(""); $("decay").value = String(S.decay);
+  $("source").value = S.source;
+  if (!S.student) { var st = students()[0]; S.student = st ? st.name : null; }
+  if (!S.standard) S.standard = standardsUsed()[0] || null;
+}
+
+/* ---------- views ---------- */
+function cellHTML(r, compact) {
+  if (!r) return '<span class="cell lv-empty">–</span>';
+  return '<span class="cell ' + level(r.v).cls + '" title="' + level(r.v).name + ', from ' + r.n + ' score' + (r.n > 1 ? "s" : "") + '">' +
+    fmt(r.v) + (compact ? "" : '<small>' + r.n + '×</small>') + '</span>';
+}
+function legend() {
+  return '<div class="legend">' + LEVELS.map(function (l) { return '<span><i class="sw ' + l.cls + '"></i>' + l.name + (l.min > 0 ? ' (' + l.min + '+)' : '') + '</span>'; }).join("") +
+    '<span><i class="sw lv-empty"></i>No evidence yet</span><span>· small number = how many scores</span></div>';
+}
+function renderClass() {
+  var stds = standardsUsed(), studs = students();
+  if (!stds.length) return '<div class="card msg">No standards scores yet for ' + esc(D.teacher) + '.</div>';
+  var cmp = S.source === "compare", h = '<div class="card"><h2>Class view' + (S.period ? " · " + esc(S.period) : "") + '</h2><p class="sub">' +
+    (cmp ? "Each cell: quiz score, then practice score." : (S.source === "quiz" ? "Quiz evidence" : "Practice evidence")) + " · " + method().name +
+    (S.method === "decay" ? " (newest score counts " + Math.round(S.decay * 100) + "%)" : "") + '. Click a name or a standard for details.</p>' + legend() +
+    '<div class="scroll"><table><thead><tr><th class="name">Student</th><th>Period</th>' +
+    stds.map(function (c) { return '<th class="std" data-std="' + esc(c) + '" title="' + esc(stdText(c)) + '">' + esc(c) + '</th>'; }).join("") + '</tr></thead><tbody>';
+  studs.forEach(function (s) {
+    h += '<tr><td class="name"><a data-student="' + esc(s.name) + '">' + esc(s.name) + '</a></td><td class="per">' + esc(s.period) + '</td>';
+    stds.forEach(function (c) {
+      h += '<td>' + (cmp ? '<span class="pair">' + cellHTML(value(s.name, c, "quiz"), true) + cellHTML(value(s.name, c, "practice"), true) + '</span>'
+        : cellHTML(value(s.name, c, S.source))) + '</td>';
+    });
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+function spark(ser) {
+  if (ser.length < 2) return "";
+  var w = 150, hgt = 34, xs = function (i) { return 4 + i * (w - 8) / (ser.length - 1); }, ys = function (v) { return 4 + (10 - v) / 5 * (hgt - 8); };
+  var pts = ser.map(function (e, i) { return xs(i) + "," + ys(+e.score); }).join(" ");
+  return '<svg width="' + w + '" height="' + hgt + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="#2457c5" stroke-width="1.6"/>' +
+    ser.map(function (e, i) { return '<circle cx="' + xs(i) + '" cy="' + ys(+e.score) + '" r="2.6" fill="' + level(+e.score).color + '"/>'; }).join("") + '</svg>';
+}
+function renderStudent() {
+  var studs = students();
+  if (!studs.length) return '<div class="card msg">No students yet.</div>';
+  if (!studs.some(function (s) { return s.name === S.student; })) S.student = studs[0].name;
+  var sel = '<select id="pickStudent">' + studs.map(function (s) { return '<option' + (s.name === S.student ? " selected" : "") + '>' + esc(s.name) + '</option>'; }).join("") + '</select>';
+  var stds = standardsUsed(), srcs = S.source === "compare" ? ["quiz", "practice"] : [S.source];
+  var h = '<div class="card"><h2>' + sel + '</h2><p class="sub">How each score method rates this student. The outlined column is the method chosen above.</p>' + legend() +
+    '<div class="scroll"><table class="methods"><thead><tr><th>Standard</th>' + (srcs.length > 1 ? '<th>Evidence</th>' : '') +
+    METHODS.map(function (m) { return '<th>' + m.name + '</th>'; }).join("") + '</tr></thead><tbody>';
+  stds.forEach(function (c) {
+    srcs.forEach(function (src) {
+      h += '<tr><td title="' + esc(stdText(c)) + '"><b>' + esc(c) + '</b></td>' + (srcs.length > 1 ? '<td><span class="tag ' + src + '">' + src + '</span></td>' : '') +
+        METHODS.map(function (m) { return '<td' + (m.id === S.method ? ' class="cur"' : '') + '>' + cellHTML(value(S.student, c, src, m), true) + '</td>'; }).join("") + '</tr>';
+    });
+  });
+  h += '</tbody></table></div></div><div class="grid2">';
+  stds.forEach(function (c) {
+    var ser = [].concat.apply([], srcs.map(function (src) { return series(S.student, c, src); }))
+      .sort(function (a, b) { return (a.assignment_date + a.graded_on).localeCompare(b.assignment_date + b.graded_on); });
+    var skipped = D.entries.filter(function (e) { return e.student_name === S.student && e.standard === c && e.status === "skipped" && srcs.indexOf(e.source) >= 0; }).length;
+    if (!ser.length && !skipped) return;
+    h += '<div class="card"><h2>' + esc(c) + '</h2><p class="sub">' + esc(stdText(c)) + '</p>' + spark(ser) + '<table class="hist"><tbody>' +
+      ser.slice().reverse().map(function (e) {
+        return '<tr><td>' + esc(e.assignment_date) + '</td><td><span class="tag ' + e.source + '">' + e.source + '</span> ' + esc(e.assignment_title || e.assignment_id) +
+          '</td><td class="num">' + cellHTML({ v: +e.score, n: 1 }, true) + '</td></tr>' + (e.note ? '<tr><td></td><td colspan="2" class="note">' + esc(e.note) + '</td></tr>' : '');
+      }).join("") + '</tbody></table>' + (skipped ? '<p class="note">' + skipped + ' practice question set(s) skipped (no evidence).</p>' : '') + '</div>';
+  });
+  return h + '</div>';
+}
+function renderStandard() {
+  var stds = standardsUsed();
+  if (!stds.length) return '<div class="card msg">No standards scores yet.</div>';
+  if (stds.indexOf(S.standard) < 0) S.standard = stds[0];
+  var src = S.source === "compare" ? "quiz" : S.source;
+  var sel = '<select id="pickStandard">' + stds.map(function (c) { return '<option value="' + esc(c) + '"' + (c === S.standard ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select>';
+  var rows = students().map(function (s) { return { s: s, r: value(s.name, S.standard, src), p: value(s.name, S.standard, "practice") }; });
+  var counts = LEVELS.map(function (l) { return rows.filter(function (x) { return x.r && level(x.r.v) === l; }).length; });
+  var none = rows.filter(function (x) { return !x.r; }).length, max = Math.max.apply(null, counts.concat([none, 1]));
+  var h = '<div class="card"><h2>' + sel + ' <span style="font-weight:400;color:var(--muted)">' + esc(stdText(S.standard)) + '</span></h2><p class="sub">' +
+    (src === "quiz" ? "Quiz" : "Practice") + ' evidence · ' + method().name + (S.period ? ' · ' + esc(S.period) : ' · all periods') + '</p><div class="bars">' +
+    LEVELS.map(function (l, i) { return '<div><b>' + counts[i] + '</b><i style="height:' + (counts[i] / max * 90) + '%;background:' + l.color + '"></i><span>' + l.name + '</span></div>'; }).join("") +
+    '<div><b>' + none + '</b><i style="height:' + (none / max * 90) + '%;background:#d5dae2"></i><span>No evidence</span></div></div></div>';
+  rows.sort(function (a, b) { return (a.r ? a.r.v : 99) - (b.r ? b.r.v : 99); });
+  h += '<div class="card"><h2>Students, lowest first</h2><p class="sub">Below Developing (under 7) is a likely reteach group.</p><table><thead><tr><th class="name">Student</th><th>Period</th><th>' +
+    (src === "quiz" ? "Quiz" : "Practice") + '</th>' + (src === "quiz" ? '<th>Practice</th>' : '') + '</tr></thead><tbody>' +
+    rows.map(function (x) {
+      return '<tr><td class="name"><a data-student="' + esc(x.s.name) + '">' + esc(x.s.name) + '</a></td><td class="per">' + esc(x.s.period) + '</td><td>' + cellHTML(x.r) + '</td>' +
+        (src === "quiz" ? '<td>' + cellHTML(x.p) + '</td>' : '') + '</tr>';
+    }).join("") + '</tbody></table></div>';
+  return h;
+}
+function methodLabel(m, w) {
+  var x = METHODS.filter(function (y) { return y.id === m; })[0];
+  return (x ? x.name : m) + (m === "decay" ? " (newest " + Math.round(w * 100) + "%)" : "");
+}
+function canvasNote() {
+  var c = D.canvas_method || { method: "decay", decay: 0.65 };
+  var same = c.method === S.method && (c.method !== "decay" || Math.abs(c.decay - S.decay) < 1e-9);
+  $("canvasNote").innerHTML = 'Canvas Standards scores use <b>' + esc(methodLabel(c.method, c.decay)) + '</b>' +
+    (c.set_on ? ' (chosen ' + esc(c.set_on) + ')' : ' (the starting default)') +
+    (same ? '.' : '. <span class="diff">You\'re viewing a different method. Click Use for Canvas to switch.</span>');
+  $("useCanvas").disabled = same;
+}
+function render() {
+  if (!D) return;
+  canvasNote();
+  $("decayBox").classList.toggle("hide", S.method !== "decay");
+  document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.view === S.view); });
+  $("main").innerHTML = S.view === "class" ? renderClass() : S.view === "student" ? renderStudent() : renderStandard();
+}
+
+/* ---------- download the class view ---------- */
+function downloadCSV() {
+  var stds = standardsUsed(), lines = [], q = function (x) { x = String(x == null ? "" : x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  var srcs = S.source === "compare" ? ["quiz", "practice"] : [S.source];
+  lines.push(["student", "period"].concat([].concat.apply([], stds.map(function (c) { return srcs.map(function (s) { return c + (srcs.length > 1 ? " " + s : ""); }); }))).map(q).join(","));
+  students().forEach(function (s) {
+    lines.push([s.name, s.period].concat([].concat.apply([], stds.map(function (c) { return srcs.map(function (src) { var r = value(s.name, c, src); return r ? fmt(r.v) : ""; }); }))).map(q).join(","));
+  });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+  a.download = "standards " + (S.period || "all periods") + " " + method().name + ".csv";
+  a.click();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("change", function (ev) {
+  var id = ev.target.id, v = ev.target.value;
+  if (id === "teacher") { S.student = S.standard = null; S.period = ""; S.methodChosen = false; load(v); return; }
+  if (id === "period") S.period = v;
+  if (id === "source") S.source = v;
+  if (id === "method") { S.method = v; S.methodChosen = true; }
+  if (id === "decay") { S.decay = +v; S.methodChosen = true; }
+  if (id === "pickStudent") S.student = v;
+  if (id === "pickStandard") S.standard = v;
+  render();
+});
+document.addEventListener("click", function (ev) {
+  var t = ev.target.closest("[data-view],[data-student],[data-std],#csv,#useCanvas");
+  if (!t) return;
+  if (t.id === "csv") return downloadCSV();
+  if (t.id === "useCanvas") {
+    var label = methodLabel(S.method, S.decay);
+    if (!confirm("Use " + label + " for the Standards scores in Canvas?\n\nEvery student's Standards scores will be recalculated with it on your Mac's next check (within about 15 minutes).")) return;
+    t.disabled = true;
+    google.script.run.withSuccessHandler(function (r) {
+      if (r.error) { alert(r.error); t.disabled = false; return; }
+      D.canvas_method = r.canvas_method; render();
+    }).withFailureHandler(function (e) { alert("Couldn't save: " + (e.message || e)); t.disabled = false; })
+      .setCanvasMethod(D.teacher, S.method, S.decay);
+    return;
+  }
+  if (t.dataset.view) S.view = t.dataset.view;
+  if (t.dataset.student) { S.student = t.dataset.student; S.view = "student"; }
+  if (t.dataset.std) { S.standard = t.dataset.std; S.view = "standard"; }
+  render();
+});
+load("");
+</script>
+</body>
+</html>
